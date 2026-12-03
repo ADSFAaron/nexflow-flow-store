@@ -46,8 +46,6 @@ jobs:
       - name: Build flow-store-tools
         id: tools
         uses: ./store/.github/actions/flow-store-tools
-        with:
-          ref: ${{ vars.NEXFLOW_REF || 'master' }}
 
       - name: Read the issue
         env:

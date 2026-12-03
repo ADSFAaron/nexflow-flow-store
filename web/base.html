@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="$locale">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="$description">
+  <title>$title</title>
+  $alternates
+  <link rel="icon" href="${assets}/nexflow-icon.webp" type="image/webp">
+  <link rel="stylesheet" href="${assets}/portal.css">
+  $script
+</head>
+<body>
+  <a class="skip" href="#main">$skip</a>
+  <header class="shell masthead">
+    <a class="brand" href="$home"><img src="${assets}/nexflow-icon.webp" alt="" width="38" height="33">NexFlow</a>
+    <nav aria-label="$nav_label">
+      <a href="$catalog" $catalog_current>$store</a>
+      <a href="$features_url" $features_current>$features_nav</a>
+      <a href="$start" $guide_current>$getting_started</a>
+    </nav>
+    <details class="language">
+      <summary aria-label="$language_label: $language">$language</summary>
+      <ul>$language_links</ul>
+    </details>
+  </header>
+  <main id="main">$content</main>
+  <footer class="shell footer">
+    <a class="brand" href="$home">NexFlow</a>
+    <nav aria-label="$project_links">
+      <a href="https://github.com/ADSFAaron/NexFlow">$source</a>
+      <a href="https://github.com/ADSFAaron/nexflow-flow-store/blob/master/CONTRIBUTING.md">$contribute</a>
+    </nav>
+  </footer>
+</body>
+</html>

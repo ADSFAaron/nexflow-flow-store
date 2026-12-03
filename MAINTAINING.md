@@ -3,6 +3,16 @@
 給商店維護者看的：GitHub 端要做的設定、日常審核，以及要改什麼的時候怎麼改。
 設計的來龍去脈在 NexFlow repo 的 [`docs/flow-store/DESIGN.md`](https://github.com/ADSFAaron/NexFlow/blob/master/docs/flow-store/DESIGN.md)。
 
+## 網站入口與語言
+
+網站版型、樣式和翻譯放在 `web/`。發布時，`.github/scripts/render_portal.py` 讀取產生好的 `site/index.json` 和流程資料包，為每種語言產出首頁、`catalog.html`、`features.html`、`guide.html` 和流程詳情頁。繁中保留原始路徑，其他語言以語言代碼分目錄。首頁取 `featured.json` 前三個仍上架的精選流程。
+
+要增加語言，在 `web/locales/` 新增以 BCP 47 語言代碼命名的 JSON，提供與 `zh-TW.json` 相同的鍵。建置會檢查翻譯鍵，並自動產生語言選單與對應路徑。流程名稱、描述與安裝欄位各自讀取流程資料包。缺少所選語言時，依序採用英文、繁中及資料包內第一個可用語言，並標註實際內容的語言。
+
+### Android 網頁連結
+
+安裝 App 使用 Google Play 的 HTTPS 商店連結。流程詳情目前連到安裝與入門說明。App 內商店支援指定流程後，可加入 Android App Links，使用獨立的 HTTPS 路徑傳遞流程 slug，讓同一網址在瀏覽器回退至對應流程詳情。網域驗證檔 `/.well-known/assetlinks.json` 需由可管理網域根目錄的一方設定。App 端應經商店既有的簽章驗證、設定及確認流程完成安裝。
+
 ## 一次性設定
 
 依序做。前面的沒做，後面的 workflow 會失敗。
@@ -50,11 +60,9 @@ GITHUB_TOKEN 開的 PR 不會觸發 validate，所以 issue 投稿要用 App 開
    - Variables：`FLOW_STORE_APP_CLIENT_ID` ＝ Client ID
    - Secrets：`FLOW_STORE_APP_PRIVATE_KEY` ＝ 剛下載的 `.pem` 內容（存好後把檔案刪掉；要換就重新產生一把）
 
-### 5. （已不需要）暫時的 CLI 來源
+### 5. 流程工具版本
 
-P1 合進 NexFlow `master` 之前，曾用 repo 變數 `NEXFLOW_REF` 讓 validate 與 submission 改抓 P1 分支。
-P1 已於 NexFlow#40 合併，這個變數已刪除。之後若要讓 CI 暫時改用某個 NexFlow 分支，仍可在
-Settings → Secrets and variables → Actions → **Variables 分頁**設定 `NEXFLOW_REF`，用完記得刪。
+投稿、PR 驗證和發布都用 `.github/nexflow-tools.ref` 固定的 NexFlow 版本。PR 還會建置網站，讓版型或翻譯錯誤在合併前被發現。每週排程另外檢查 NexFlow `master` 的相容性。需要暫時比對另一個分支時，設定 repo 變數 `NEXFLOW_REF` 只會影響每週檢查。
 
 ### 6. master 的 Ruleset
 
@@ -116,7 +124,7 @@ CI 過了不代表可以合併。每個 PR 要看：
 
 照 [MODERATION.md](MODERATION.md)。下架＝一個 PR 同時把 slug 加進 `revoked.json`、刪掉 `flows/<slug>/`。
 
-### 換 publish 用的 NexFlow 版本
+### 更新商店用的 NexFlow 版本
 
 `.github/nexflow-tools.ref` 放一個完整的 commit SHA。NexFlow 的 catalog 或規則改了、要讓商店跟上時，開 PR 改這個檔。
 

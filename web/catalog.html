@@ -1,0 +1,12 @@
+<section class="shell section catalog-page" aria-labelledby="catalog-title">
+  <h1 id="catalog-title">$store</h1>
+  <p class="intro">$catalog_intro</p>
+  <div class="catalog-controls" data-catalog-controls hidden>
+    <label for="flow-search">$search_label</label>
+    <input type="search" id="flow-search" placeholder="$search_placeholder" autocomplete="off">
+    <div class="filters" role="group" aria-label="$categories_label">$filters</div>
+  </div>
+  <p class="result-count" role="status" data-count-template="$results_count" data-count-one="$results_one">$initial_count</p>
+  <p class="empty" data-no-results hidden>$no_results</p>
+  $listing
+</section>

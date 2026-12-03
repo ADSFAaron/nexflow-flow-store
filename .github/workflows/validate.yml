@@ -1,7 +1,7 @@
 name: validate
 
-# Checks every flow with NexFlow's own rules (flow-store-tools, built from NexFlow at
-# vars.NEXFLOW_REF, or master when unset).
+# Pull requests build against the same pinned NexFlow commit as publish.
+# Scheduled checks track NexFlow master (or vars.NEXFLOW_REF) for compatibility drift.
 #
 # Security: this runs on pull_request, so a pull request from a fork runs ITS OWN copy of this
 # file, with a read-only token and no secrets. Nothing here may need more than that. The result
@@ -47,7 +47,7 @@ jobs:
         id: tools
         uses: ./store/.github/actions/flow-store-tools
         with:
-          ref: ${{ vars.NEXFLOW_REF || 'master' }}
+          ref: ${{ github.event_name == 'schedule' && (vars.NEXFLOW_REF || 'master') || '' }}
 
       - name: Validate
         env:
@@ -67,6 +67,15 @@ jobs:
             echo "Checked with NexFlow \`$NEXFLOW_SHA\`."
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
+
+      - name: Build the website before review
+        if: github.event_name != 'schedule'
+        env:
+          TOOLS: ${{ steps.tools.outputs.bin }}
+          CATALOG: ${{ steps.tools.outputs.catalog }}
+        run: |
+          "$TOOLS" build-index --repo store --catalog "$CATALOG" --out site
+          python3 -I store/.github/scripts/render_portal.py --site site --web store/web
 
       - name: Keep the result for report-validate
         if: always() && github.event_name == 'pull_request'

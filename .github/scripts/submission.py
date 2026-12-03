@@ -106,9 +106,11 @@ def prepare(args):
         return fail("The **Flow** field is empty. Paste the flow file exported from NexFlow.")
     try:
         data = json.loads(raw)
-    except ValueError as e:
+    except json.JSONDecodeError as e:
         return fail(f"The **Flow** field is not valid JSON ({e.msg}, line {e.lineno}). "
                     "Paste the whole exported file, unchanged.")
+    except (ValueError, RecursionError):
+        return fail("The **Flow** field exceeds the supported JSON limits.")
     if not isinstance(data, dict):
         return fail("The **Flow** field must be a JSON object.")
 
@@ -118,7 +120,7 @@ def prepare(args):
         # A submission package from the app's "Submit to the store": already in store form.
         info["kind"] = "package"
         slug = data["meta"].get("slug")
-        if not isinstance(slug, str) or not SLUG.match(slug):
+        if not isinstance(slug, str) or not SLUG.fullmatch(slug):
             return fail("The package's slug must be 3–50 lowercase letters, digits or hyphens.")
         info["slug"] = slug
         folder = os.path.join(args.candidate, "flows", slug)
@@ -130,7 +132,7 @@ def prepare(args):
         # An ordinary .flow export: the form says what to call it.
         info["kind"] = "export"
         slug = fields.get(FIELD_SLUG, "").strip()
-        if not SLUG.match(slug):
+        if not SLUG.fullmatch(slug):
             return fail("**Slug** must be 3–50 lowercase letters, digits or hyphens, such as `quiet-at-night`.")
         info["slug"] = slug
         language = fields.get(FIELD_LANGUAGE, "").strip()

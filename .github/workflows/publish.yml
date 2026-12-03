@@ -42,21 +42,9 @@ jobs:
           path: store
           persist-credentials: false
 
-      - name: Read the pinned NexFlow commit
-        id: pin
-        run: |
-          ref=$(tr -d '[:space:]' < store/.github/nexflow-tools.ref)
-          if ! [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error file=.github/nexflow-tools.ref::must hold one full 40-character commit SHA"
-            exit 1
-          fi
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
-
       - name: Build flow-store-tools
         id: tools
         uses: ./store/.github/actions/flow-store-tools
-        with:
-          ref: ${{ steps.pin.outputs.ref }}
 
       - name: Work out each flow's author
         env:
@@ -76,6 +64,7 @@ jobs:
         run: |
           now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           "$TOOLS" build-index --repo store --catalog "$CATALOG" --out site --authors authors.json --now "$now"
+          python3 -I store/.github/scripts/render_portal.py --site site --web store/web
           touch site/.nojekyll
           echo "generated-at=$now" >> "$GITHUB_OUTPUT"
 

@@ -1,0 +1,34 @@
+<article class="shell section detail">
+  <a class="back-link" href="$catalog"><span class="back-icon" aria-hidden="true"></span>$back</a>
+  <header class="detail-heading">
+    <p class="eyebrow">$category</p>
+    <h1 lang="$flow_locale">$flow_title</h1>
+    <p class="intro" lang="$flow_locale">$flow_description</p>
+  </header>
+  <div class="detail-grid">
+    <section class="detail-main" aria-labelledby="detail-facts">
+      <h2 id="detail-facts">$requirements</h2>
+      <dl class="facts">
+        <div><dt>$setup</dt><dd>$setup_values</dd></div>
+        <div><dt>$compatibility</dt><dd>$compatibility_text</dd></div>
+        <div><dt>$risks</dt><dd>$risk_values</dd></div>
+        <div><dt>$flow_version</dt><dd>$version</dd></div>
+        $author
+        $official
+      </dl>
+    </section>
+    <aside class="install-panel" aria-labelledby="install-title">
+      <h2 id="install-title">$get_app</h2>
+      <p>$install_note</p>
+      <a class="button primary" href="$play_url">$install</a>
+      <div class="install-links"><a href="$apk_url">GitHub APK</a><a href="$start">$getting_started</a></div>
+    </aside>
+  </div>
+  <details class="technical">
+    <summary>$technical</summary>
+    $technical_steps
+    <p><a href="$bundle">$bundle_label</a></p>
+    <p>SHA-256 <code>$sha</code></p>
+  </details>
+  <p class="detail-links"><a href="$flow_source">$flow_source_label</a><a href="$report">$report_label</a></p>
+</article>

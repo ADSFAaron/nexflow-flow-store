@@ -1,6 +1,6 @@
 {
   "slug": "home-wifi-ringer",
-  "version": 1,
+  "version": 2,
   "languages": {
     "en": {
       "title": "Ringer on at home",
@@ -38,7 +38,8 @@
         "zh-CN": "家里的 Wi-Fi 名称",
         "ja": "自宅の Wi-Fi 名"
       },
-      "secret": false
+      "secret": false,
+      "optional": true
     }
   ]
 }

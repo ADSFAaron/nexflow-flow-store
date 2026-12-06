@@ -46,7 +46,7 @@ Nothing else goes in the folder. The store's web pages are generated from these 
 - **`version`** starts at 1. Any change to either file must raise it.
 - **`languages`**: at least one of `en`, `zh-TW`, `zh-CN`, `ja`. Title at most 60 characters, description at most 2000. The app shows the user's language, or falls back and says which language it is showing.
 - **`tags`**: at most 10, lowercase.
-- **`setup`**: each entry takes over one setting of one step. The installer fills it in; in `flow.json` that setting is `""`. Every label needs every language in `languages`. Mark API keys and tokens `"secret": true` so the app hides them.
+- **`setup`**: each entry takes over one setting of one step. The installer fills it in; in `flow.json` that setting is `""`. Every label needs every language in `languages`. Mark API keys and tokens `"secret": true` so the app hides them. Add `"optional": true` when the flow works without a value (the user may leave it blank and the flow keeps what `flow.json` has, usually `""`); leave it out when the flow is useless without one. Optional is shown as "(optional)" in the app and on the site.
 - **No author field.** The store credits whoever first committed the flow, from their GitHub account.
 
 ## The rules

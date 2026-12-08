@@ -28,7 +28,7 @@ body:
     validations:
       required: true
   - type: input
-    id: title
+    id: flow_title
     attributes:
       label: Title
       description: At most 60 characters.
@@ -59,9 +59,13 @@ body:
       options:
         - label: I ran this flow on a real phone and it works.
           required: true
-        - label: I wrote this flow, or have the right to share it. It is not copied from another app's templates.
+        - label: I wrote this flow, or hold rights sufficient to release it under CC0 (permission to repost is not enough). It is not copied from another app's templates.
           required: true
-        - label: I dedicate this flow to the public domain under CC0 1.0.
+        - label: I understand this issue, my GitHub username and everything I type here are public immediately, before review.
           required: true
-        - label: I removed personal information from what I pasted above.
+        - label: I dedicate this flow to the public domain under CC0 1.0, and understand this cannot be undone even if the flow is later removed.
+          required: true
+        - label: I removed personal information about me or anyone else from what I pasted above.
+          required: true
+        - label: I agree to the [NexFlow Terms of Service](https://github.com/ADSFAaron/NexFlow/blob/master/TERMS.en.md) and [MODERATION.md](https://github.com/ADSFAaron/nexflow-flow-store/blob/master/MODERATION.md).
           required: true

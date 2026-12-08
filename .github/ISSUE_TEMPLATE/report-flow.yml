@@ -6,9 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Reports are read by the store's maintainers; see [MODERATION.md](https://github.com/ADSFAaron/nexflow-flow-store/blob/master/MODERATION.md) for what happens next. To report a security problem with the store itself, use [private vulnerability reporting](https://github.com/ADSFAaron/nexflow-flow-store/security/advisories/new) instead.
+        **Reports are public:** the issue and your GitHub username are visible to everyone as soon as you submit. Reports are read by the store's maintainers; see [MODERATION.md](https://github.com/ADSFAaron/nexflow-flow-store/blob/master/MODERATION.md) for what happens next. To report a security problem with the store itself, use [private vulnerability reporting](https://github.com/ADSFAaron/nexflow-flow-store/security/advisories/new) instead, and do not put sensitive details in a public report.
 
-        檢舉由商店維護者處理，流程見 MODERATION.md。商店本身的資安問題請改用 private vulnerability reporting。
+        **檢舉是公開的**：issue 與你的 GitHub 帳號一送出就會公開。由商店維護者處理，流程見 MODERATION.md。商店本身的資安問題請改用 private vulnerability reporting。
   - type: input
     id: slug
     attributes:

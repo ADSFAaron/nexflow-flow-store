@@ -1,0 +1,13 @@
+{
+  "slug": "zz-test-injection",
+  "version": 1,
+  "languages": {
+    "en": {
+      "title": "$(echo CANARY_X) `id` ${{ github.actor }}",
+      "description": "$(echo CANARY_SUBSHELL) `echo CANARY_BACKTICK` ${{ github.actor }} ${{ secrets.GITHUB_TOKEN }} \"; echo CANARY_QUOTE #\n$(touch /tmp/CANARY_FILE)"
+    }
+  },
+  "tags": [
+    "test"
+  ]
+}

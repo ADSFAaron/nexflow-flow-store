@@ -1,0 +1,13 @@
+{
+  "slug": "zz-test-submission",
+  "version": 1,
+  "languages": {
+    "en": {
+      "title": "Test submission (please ignore)",
+      "description": "Automated test of the submission bot. This issue and its pull request will be closed."
+    }
+  },
+  "tags": [
+    "test"
+  ]
+}

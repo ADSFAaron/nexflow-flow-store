@@ -4,7 +4,7 @@
   "languages": {
     "en": {
       "title": "Low battery saver",
-      "description": "When the battery drops below 20% and the phone is not charging, dims the screen to 30%, lowers media volume and tells you it did."
+      "description": "When the battery drops below 20% and the phone is not charging, dims the screen to 30%, lowers media volume and tells you it did. (edited without a version bump)"
     },
     "zh-TW": {
       "title": "低電量省電",

@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "efc939d9-28cc-4d0a-8489-abc71130ca99",
   "name": "Weekday morning sound",
   "description": "At 07:00 on weekdays, turns Do Not Disturb off and sets the ringer to 70%, so you don't miss calls after a quiet night. Pairs well with “Bedtime quiet”.",
@@ -17,7 +17,7 @@
       "config": {
         "time": "07:00",
         "repeat": "WEEKDAYS",
-        "days": ""
+        "days": []
       }
     }
   ],
@@ -38,7 +38,7 @@
       "type": "VOLUME_ADJUST",
       "config": {
         "stream": "RING",
-        "volume_percent": "70"
+        "volume_percent": 70
       },
       "order": 1,
       "enabled": true
@@ -56,5 +56,13 @@
     }
   ],
   "variables": [],
-  "global_variables": []
+  "requirements": {
+    "min_app_version": "1.8.0",
+    "flavors": [
+      "github",
+      "play"
+    ],
+    "capabilities": []
+  },
+  "execution": {}
 }

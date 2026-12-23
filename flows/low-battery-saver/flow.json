@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "df752485-b211-48db-b0ab-912a8dbabf2c",
   "name": "Low battery saver",
   "description": "When the battery drops below 20% and the phone is not charging, dims the screen to 30%, lowers media volume and tells you it did.",
@@ -15,7 +15,7 @@
       "id": "30cd3f12-3a92-48d7-bdca-8344a983676b",
       "type": "BATTERY",
       "config": {
-        "level": "20",
+        "level": 20,
         "direction": "BELOW",
         "charging": "DISCHARGING"
       }
@@ -28,9 +28,9 @@
       "id": "353d15f5-14b4-4ced-968d-6c8951e8ada4",
       "type": "BRIGHTNESS_ADJUST",
       "config": {
-        "level": "30",
+        "level": 30,
         "brightness_unit": "PCT",
-        "extra_dim": "false"
+        "extra_dim": false
       },
       "order": 0,
       "enabled": true
@@ -40,7 +40,7 @@
       "type": "VOLUME_ADJUST",
       "config": {
         "stream": "MEDIA",
-        "volume_percent": "30"
+        "volume_percent": 30
       },
       "order": 1,
       "enabled": true
@@ -58,5 +58,13 @@
     }
   ],
   "variables": [],
-  "global_variables": []
+  "requirements": {
+    "min_app_version": "1.8.0",
+    "flavors": [
+      "github",
+      "play"
+    ],
+    "capabilities": []
+  },
+  "execution": {}
 }

@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "a04ebd7a-d781-4b4a-8402-31258f847864",
   "name": "Ringer on at home",
   "description": "When your phone joins your home Wi-Fi, turns Do Not Disturb off and the ringer up to 80%. You enter your Wi-Fi name when installing.",
@@ -38,7 +38,7 @@
       "type": "VOLUME_ADJUST",
       "config": {
         "stream": "RING",
-        "volume_percent": "80"
+        "volume_percent": 80
       },
       "order": 1,
       "enabled": true
@@ -54,5 +54,13 @@
     }
   ],
   "variables": [],
-  "global_variables": []
+  "requirements": {
+    "min_app_version": "1.8.0",
+    "flavors": [
+      "github",
+      "play"
+    ],
+    "capabilities": []
+  },
+  "execution": {}
 }

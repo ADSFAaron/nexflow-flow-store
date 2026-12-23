@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "id": "2679b112-e6ff-4e7f-90a1-a4287063664f",
   "name": "Music when headphones go in",
   "description": "When you plug in wired headphones, sets media volume to 40% and opens your music app. You pick the app when installing.",
@@ -27,7 +27,7 @@
       "type": "VOLUME_ADJUST",
       "config": {
         "stream": "MEDIA",
-        "volume_percent": "40"
+        "volume_percent": 40
       },
       "order": 0,
       "enabled": true
@@ -43,5 +43,15 @@
     }
   ],
   "variables": [],
-  "global_variables": []
+  "requirements": {
+    "min_app_version": "1.8.0",
+    "flavors": [
+      "github",
+      "play"
+    ],
+    "capabilities": [
+      "ui.foreground"
+    ]
+  },
+  "execution": {}
 }

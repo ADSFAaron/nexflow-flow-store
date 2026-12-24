@@ -66,6 +66,8 @@
   "LAUNCH_SHORTCUT": "Launch an app shortcut",
   "SIMULATE_TAP": "Simulate a tap",
   "SIMULATE_SWIPE": "Simulate a swipe",
+  "UI_TAP": "Tap the screen",
+  "UI_GESTURE": "Swipe the screen",
   "WRITE_FILE": "Write a file",
   "SET_WALLPAPER": "Change wallpaper",
   "publisher": "Publisher",

@@ -2,8 +2,13 @@ name: publish
 
 # Builds the store, signs it, deploys it to GitHub Pages, and checks what got deployed.
 #
-#   build   flow-store-tools at the commit in .github/nexflow-tools.ref (a fixed SHA, changed only
-#           by a reviewed PR) writes index.json, the bundles and the web pages. No secrets.
+# Two stores are published side by side, because a released app cannot be moved:
+#   /       schema 1, from flows/, read by NexFlow 1.x
+#   /v2/    schema 2, from v2/flows/, read by NexFlow 2.0
+#
+#   build   flow-store-tools at the commit in .github/nexflow-tools.ref (schema 1) and then at
+#           .github/nexflow-tools-v2.ref (schema 2) — fixed SHAs, changed only by a reviewed PR —
+#           writes each index.json, the bundles and the web pages. No secrets.
 #   sign    waits for a maintainer to approve the `production` environment, then signs index.json
 #           with Ed25519 using plain openssl. No NexFlow code runs in the job that holds the key.
 #   deploy  GitHub Pages.
@@ -68,6 +73,35 @@ jobs:
           touch site/.nojekyll
           echo "generated-at=$now" >> "$GITHUB_OUTPUT"
 
+      - name: Read the schema 2 tools commit
+        id: v2
+        run: |
+          set -euo pipefail
+          ref=$(tr -d '[:space:]' < store/.github/nexflow-tools-v2.ref)
+          if ! [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error file=.github/nexflow-tools-v2.ref::must hold one full 40-character commit SHA"
+            exit 1
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      # Checks out over the schema 1 tools, so it comes after everything that uses them.
+      - name: Build flow-store-tools for schema 2
+        id: tools-v2
+        uses: ./store/.github/actions/flow-store-tools
+        with:
+          ref: ${{ steps.v2.outputs.ref }}
+
+      - name: Build the schema 2 index, bundles and pages
+        env:
+          TOOLS: ${{ steps.tools-v2.outputs.bin }}
+          CATALOG: ${{ steps.tools-v2.outputs.catalog }}
+          NOW: ${{ steps.index.outputs.generated-at }}
+        run: |
+          set -euo pipefail
+          bash store/.github/scripts/assemble_v2.sh store v2store
+          "$TOOLS" build-index --repo v2store --catalog "$CATALOG" --out site/v2 --authors authors.json --now "$NOW"
+          python3 -I store/.github/scripts/render_portal.py --site site/v2 --web store/web --flows-dir v2/flows
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned-site
@@ -102,10 +136,12 @@ jobs:
           key="$RUNNER_TEMP/signing.pem"
           trap 'rm -f "$key"' EXIT
           printf '%s\n' "$SIGNING_KEY" > "$key"
-          openssl pkeyutl -sign -rawin -inkey "$key" -in site/index.json -out site/index.json.sig
-          # Fail here, not in the app, if the secret and keys/current.pub are not a pair.
-          openssl pkeyutl -verify -rawin -pubin -inkey keys/current.pub \
-            -in site/index.json -sigfile site/index.json.sig
+          for dir in site site/v2; do
+            openssl pkeyutl -sign -rawin -inkey "$key" -in "$dir/index.json" -out "$dir/index.json.sig"
+            # Fail here, not in the app, if the secret and keys/current.pub are not a pair.
+            openssl pkeyutl -verify -rawin -pubin -inkey keys/current.pub \
+              -in "$dir/index.json" -sigfile "$dir/index.json.sig"
+          done
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
@@ -144,21 +180,23 @@ jobs:
           set -euo pipefail
           # Pages sits behind a CDN; a query string gets past its cache.
           bust="?run=$GITHUB_RUN_ID"
-          for attempt in 1 2 3 4 5 6; do
-            curl -fsS "$SITE_URL/index.json$bust" -o index.json
-            if [ "$(jq -r .generated_at index.json)" = "$EXPECTED" ]; then break; fi
-            echo "Pages still serves an older index; waiting ($attempt)"
-            sleep 20
+          for url in "$SITE_URL" "$SITE_URL/v2"; do
+            for attempt in 1 2 3 4 5 6; do
+              curl -fsS "$url/index.json$bust" -o index.json
+              if [ "$(jq -r .generated_at index.json)" = "$EXPECTED" ]; then break; fi
+              echo "Pages still serves an older index; waiting ($attempt)"
+              sleep 20
+            done
+            test "$(jq -r .generated_at index.json)" = "$EXPECTED"
+            curl -fsS "$url/index.json.sig$bust" -o index.json.sig
+            openssl pkeyutl -verify -rawin -pubin -inkey keys/current.pub -in index.json -sigfile index.json.sig
+            jq -r '.flows[] | "\(.bundle) \(.sha256)"' index.json | while read -r bundle sha; do
+              actual=$(curl -fsS "$url/$bundle$bust" | sha256sum | cut -d' ' -f1)
+              if [ "$actual" != "$sha" ]; then
+                echo "::error::$url/$bundle: sha256 $actual, index says $sha"
+                exit 1
+              fi
+            done
+            curl -fsS "$url/$bust" -o /dev/null
+            echo "$url: signature and $(jq '.flows | length' index.json) bundles check out."
           done
-          test "$(jq -r .generated_at index.json)" = "$EXPECTED"
-          curl -fsS "$SITE_URL/index.json.sig$bust" -o index.json.sig
-          openssl pkeyutl -verify -rawin -pubin -inkey keys/current.pub -in index.json -sigfile index.json.sig
-          jq -r '.flows[] | "\(.bundle) \(.sha256)"' index.json | while read -r bundle sha; do
-            actual=$(curl -fsS "$SITE_URL/$bundle$bust" | sha256sum | cut -d' ' -f1)
-            if [ "$actual" != "$sha" ]; then
-              echo "::error::$bundle: sha256 $actual, index says $sha"
-              exit 1
-            fi
-          done
-          curl -fsS "$SITE_URL/$bust" -o /dev/null
-          echo "Signature and $(jq '.flows | length' index.json) bundles check out."

@@ -1,7 +1,8 @@
 name: validate
 
-# Pull requests build against the same pinned NexFlow commit as publish.
-# Scheduled checks track NexFlow master (or vars.NEXFLOW_REF) for compatibility drift.
+# Pull requests build against the same pinned NexFlow commits as publish: flows/ (schema 1) and
+# v2/flows/ (schema 2). Scheduled checks keep schema 1 on its pinned commit, which nothing
+# develops any more, and track NexFlow master (or vars.NEXFLOW_REF) for schema 2.
 #
 # Security: this runs on pull_request, so a pull request from a fork runs ITS OWN copy of this
 # file, with a read-only token and no secrets. Nothing here may need more than that. The result
@@ -46,8 +47,6 @@ jobs:
       - name: Build flow-store-tools
         id: tools
         uses: ./store/.github/actions/flow-store-tools
-        with:
-          ref: ${{ github.event_name == 'schedule' && (vars.NEXFLOW_REF || 'master') || '' }}
 
       - name: Validate
         env:
@@ -76,6 +75,47 @@ jobs:
         run: |
           "$TOOLS" build-index --repo store --catalog "$CATALOG" --out site
           python3 -I store/.github/scripts/render_portal.py --site site --web store/web
+
+      - name: Read the schema 2 tools commit
+        id: v2
+        env:
+          OVERRIDE: ${{ github.event_name == 'schedule' && (vars.NEXFLOW_REF || 'master') || '' }}
+        run: |
+          set -euo pipefail
+          ref="$OVERRIDE"
+          if [ -z "$ref" ]; then
+            ref=$(tr -d '[:space:]' < store/.github/nexflow-tools-v2.ref)
+            if ! [[ "$ref" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error file=.github/nexflow-tools-v2.ref::must hold one full 40-character commit SHA"
+              exit 1
+            fi
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+      # Checks out over the schema 1 tools, so it comes after everything that uses them.
+      - name: Build flow-store-tools for schema 2
+        id: tools-v2
+        uses: ./store/.github/actions/flow-store-tools
+        with:
+          ref: ${{ steps.v2.outputs.ref }}
+
+      - name: Validate and build the schema 2 store
+        env:
+          TOOLS: ${{ steps.tools-v2.outputs.bin }}
+          CATALOG: ${{ steps.tools-v2.outputs.catalog }}
+          NEXFLOW_SHA: ${{ steps.tools-v2.outputs.sha }}
+        run: |
+          set -euo pipefail
+          bash store/.github/scripts/assemble_v2.sh store v2store
+          args=(validate --repo v2store --catalog "$CATALOG" --format github)
+          if [ -d base/v2/flows ]; then
+            bash store/.github/scripts/assemble_v2.sh base v2base
+            args+=(--base v2base)
+          fi
+          "$TOOLS" "${args[@]}"
+          echo "Schema 2 store checked with NexFlow \`$NEXFLOW_SHA\`." >> "$GITHUB_STEP_SUMMARY"
+          "$TOOLS" build-index --repo v2store --catalog "$CATALOG" --out site/v2
+          python3 -I store/.github/scripts/render_portal.py --site site/v2 --web store/web --flows-dir v2/flows
 
       - name: Keep the result for report-validate
         if: always() && github.event_name == 'pull_request'

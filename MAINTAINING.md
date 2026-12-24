@@ -136,3 +136,16 @@ CI 過了不代表可以合併。每個 PR 要看：
 ### 金鑰外洩或輪替
 
 照 [SECURITY.md](SECURITY.md)。
+
+## 兩個版本的商店
+
+已發布的 App 網址改不了，所以兩種格式同時發布：
+
+| 路徑 | 來源 | 讀它的版本 | 驗證工具的 commit |
+|------|------|-----------|------------------|
+| `/` | `flows/` | NexFlow 1.x | `.github/nexflow-tools.ref` |
+| `/v2/` | `v2/flows/` | NexFlow 2.0 | `.github/nexflow-tools-v2.ref` |
+
+- `featured.json`、`revoked.json`、`maintainers.json`、`web/` 兩邊共用。撤下流程時，兩邊的資料夾都要刪。
+- 投稿目前收到 `flows/`。要讓它出現在 2.0，另外開 PR 在 `v2/flows/` 放轉換後的版本。
+- **NexFlow 2.0 發布當天**：投稿改收到 `v2/flows/`；改版號後的 `min_app_version` 寫進 `v2/flows`，`nexflow-tools-v2.ref` 指到改版號的 commit。之後 `flows/` 只處理撤下。

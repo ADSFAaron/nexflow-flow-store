@@ -60,7 +60,7 @@ jobs:
                      } | sort -u)
           owners=()
           slugs=$(gh api --paginate "repos/$REPO/pulls/$number/files" -q '.[].filename' \
-            | sed -n 's#^flows/\([a-z0-9-]*\)/.*#\1#p' | sort -u)
+            | sed -nE 's#^(v2/)?flows/([a-z0-9-]*)/.*#\2#p' | sort -u)
           if [ -n "$slugs" ]; then
             # Original authors of flows already on master (new flows have none). Same rule as publish.
             for first in $(python3 -I .github/scripts/authors.py --repo "$REPO" $slugs | jq -r '.[]' | sort -u); do
@@ -69,6 +69,7 @@ jobs:
           fi
 
           python3 -I .github/scripts/render_report.py "$untrusted/result.json" \
+            --v2 "$untrusted/result-v2.json" \
             --conclusion "$CONCLUSION" --run-url "$RUN_URL" "${owners[@]}" > "$RUNNER_TEMP/body.md"
 
           existing=$(gh api --paginate "repos/$REPO/issues/$number/comments" \

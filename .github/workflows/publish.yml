@@ -58,7 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -I store/.github/scripts/authors.py --repo "$REPO" \
-            $(find store/flows -mindepth 1 -maxdepth 1 -type d -exec basename {} \;) > authors.json
+            $(find store/flows store/v2/flows -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort -u) > authors.json
           cat authors.json
 
       - name: Build the index, bundles and pages
@@ -107,7 +107,8 @@ jobs:
           name: unsigned-site
           path: site
           include-hidden-files: true
-          retention-days: 7
+          # As long as GitHub lets the sign job wait for approval; a shorter life fails a late approval.
+          retention-days: 30
 
   sign:
     needs: build

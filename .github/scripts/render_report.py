@@ -57,9 +57,14 @@ def load(path):
     return data
 
 
-def render(data, args):
+def passed(data):
+    return data.get("ok") is True and all(isinstance(f, dict) and f.get("ok") is True for f in data["flows"])
+
+
+def render(data, args, v2=None):
+    """@param v2 the schema 2 store's results, when --v2 was given; [data] is then the schema 1 store's."""
     out = [MARKER]
-    if data is None:
+    if data is None and v2 is None:
         out.append("### ⚠️ Flow store check could not run")
         out.append("")
         out.append("The validator produced no results. A maintainer will look at the run log.")
@@ -68,12 +73,45 @@ def render(data, args):
             out.append(f"[Run log]({args.run_url})")
         return "\n".join(out)
 
-    ok = data.get("ok") is True and all(isinstance(f, dict) and f.get("ok") is True for f in data["flows"])
+    parts = [(None, data)] if args.v2 is None else [("NexFlow 1.x store (`flows/`)", data),
+                                                    ("NexFlow 2.0 store (`v2/flows/`)", v2)]
+    ok = all(part is not None and passed(part) for _, part in parts)
     if args.conclusion and args.conclusion != "success":
         ok = False
     out.append("### " + ("✅ Flow store check passed" if ok else "❌ Flow store check found problems"))
     out.append("")
 
+    for heading, part in parts:
+        if heading:
+            out.append(f"#### {heading}")
+            out.append("")
+        if part is None:
+            out.append("⚠️ The validator produced no results for this store; the run log says why.")
+        else:
+            render_store(part, args, out)
+        if heading:
+            out.append("")
+    if args.v2 is not None and not ok and all(part is not None and passed(part) for _, part in parts):
+        out.append("Every flow passed, but a later step failed; the run log says which.")
+
+    if args.owners:
+        out.append("")
+        out.append("This changes a flow someone else published. Original author" +
+                   ("s" if len(args.owners) > 1 else "") + ": " +
+                   ", ".join(f"@{o}" for o in args.owners) +
+                   ". A maintainer still decides; the change does not wait for them.")
+
+    if args.run_url:
+        out.append("")
+        out.append(f"[Run log]({args.run_url})")
+
+    body = "\n".join(out)
+    if len(body) > MAX_BODY:
+        body = body[:MAX_BODY] + "\n\n…(cut short)"
+    return body
+
+
+def render_store(data, args, out):
     repo_problems = strings(data.get("problems"))
     if repo_problems:
         out.append("**Repository**")
@@ -108,22 +146,6 @@ def render(data, args):
             out.append(f"- ❌ **{slug}**{version}")
             out += [f"  - {p}" for p in strings(flow.get("problems"))]
 
-    if args.owners:
-        out.append("")
-        out.append("This changes a flow someone else published. Original author" +
-                   ("s" if len(args.owners) > 1 else "") + ": " +
-                   ", ".join(f"@{o}" for o in args.owners) +
-                   ". A maintainer still decides; the change does not wait for them.")
-
-    if args.run_url:
-        out.append("")
-        out.append(f"[Run log]({args.run_url})")
-
-    body = "\n".join(out)
-    if len(body) > MAX_BODY:
-        body = body[:MAX_BODY] + "\n\n…(cut short)"
-    return body
-
 
 LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
 
@@ -131,6 +153,7 @@ LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("result")
+    p.add_argument("--v2", help="The schema 2 store's results, reported next to the schema 1 store's")
     p.add_argument("--mode", choices=["summary", "comment"], default="comment")
     p.add_argument("--conclusion", default="")
     p.add_argument("--run-url", default="")
@@ -141,7 +164,7 @@ def main():
     args.owners = [o for o in args.owner if LOGIN.match(o)]
     if args.run_url and not args.run_url.startswith("https://github.com/"):
         args.run_url = ""
-    sys.stdout.write(render(load(args.result), args) + "\n")
+    sys.stdout.write(render(load(args.result), args, load(args.v2) if args.v2 else None) + "\n")
 
 
 if __name__ == "__main__":

@@ -62,7 +62,7 @@ GITHUB_TOKEN 開的 PR 不會觸發 validate，所以 issue 投稿要用 App 開
 
 ### 5. 流程工具版本
 
-投稿、PR 驗證和發布都用 `.github/nexflow-tools.ref` 固定的 NexFlow 版本。PR 還會建置網站，讓版型或翻譯錯誤在合併前被發現。每週排程另外檢查 NexFlow `master` 的相容性。需要暫時比對另一個分支時，設定 repo 變數 `NEXFLOW_REF` 只會影響每週檢查。
+投稿、PR 驗證和發布都用固定的 NexFlow 版本：1.x 格式用 `.github/nexflow-tools.ref`，2.0 格式用 `.github/nexflow-tools-v2.ref`。PR 還會建置網站，讓版型或翻譯錯誤在合併前被發現。每週排程另外檢查 NexFlow `master` 的相容性。需要暫時比對另一個分支時，設定 repo 變數 `NEXFLOW_REF` 只會影響每週檢查。
 
 ### 6. master 的 Ruleset
 
@@ -118,15 +118,15 @@ CI 過了不代表可以合併。每個 PR 要看：
 - 改別人的流程時，留言會 @ 原作者；不必等他回覆。
 - 合併方式不限；作者的判定不受影響（見 `.github/scripts/authors.py`）。
 
-合併後 publish 會停在 `production` 等核准，按下去才會簽章上線。
+合併後 publish 會停在 `production` 等核准，按下去才會簽章上線。最多等 30 天，超過就要重新執行 publish。
 
 ### 檢舉與下架
 
-照 [MODERATION.md](MODERATION.md)。下架＝一個 PR 同時把 slug 加進 `revoked.json`、刪掉 `flows/<slug>/`。
+照 [MODERATION.md](MODERATION.md)。下架＝一個 PR 同時把 slug 加進 `revoked.json`、刪掉 `flows/<slug>/` 與 `v2/flows/<slug>/`。
 
 ### 更新商店用的 NexFlow 版本
 
-`.github/nexflow-tools.ref` 放一個完整的 commit SHA。NexFlow 的 catalog 或規則改了、要讓商店跟上時，開 PR 改這個檔。
+`.github/nexflow-tools-v2.ref` 放一個完整的 commit SHA。NexFlow 的 catalog 或規則改了、要讓商店跟上時，開 PR 改這個檔。`.github/nexflow-tools.ref` 是 1.x 的，不用再動。
 
 ### 精選與 official
 
@@ -147,5 +147,9 @@ CI 過了不代表可以合併。每個 PR 要看：
 | `/v2/` | `v2/flows/` | NexFlow 2.0 | `.github/nexflow-tools-v2.ref` |
 
 - `featured.json`、`revoked.json`、`maintainers.json`、`web/` 兩邊共用。撤下流程時，兩邊的資料夾都要刪。
-- 投稿目前收到 `flows/`。要讓它出現在 2.0，另外開 PR 在 `v2/flows/` 放轉換後的版本。
-- **NexFlow 2.0 發布當天**：投稿改收到 `v2/flows/`；改版號後的 `min_app_version` 寫進 `v2/flows`，`nexflow-tools-v2.ref` 指到改版號的 commit。之後 `flows/` 只處理撤下。
+- 投稿看流程自己的 `schema_version` 決定進哪一邊：1 進 `flows/`，2 進 `v2/flows/`，各用自己的工具驗證。1.x 的投稿要出現在 2.0，另外開 PR 在 `v2/flows/` 放轉換後的版本。
+- **NexFlow 2.0 發布當天**，同一個 PR 裡：
+  1. `nexflow-tools-v2.ref` 指到改版號的 commit。
+  2. `v2/flows/` 每個流程的 `requirements.min_app_version` 改成 `2.0.0`（工具換了之後，驗證會要求這個值）。
+  3. `.github/scripts/submission.py` 的 `STORES` 拿掉 `1`，停收 1.x 格式的投稿。之後 `flows/` 只處理撤下。
+  4. `CONTRIBUTING.md` 寫上從 App 投稿的步驟（#16）。

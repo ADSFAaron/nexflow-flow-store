@@ -76,8 +76,10 @@ jobs:
           "$TOOLS" build-index --repo store --catalog "$CATALOG" --out site
           python3 -I store/.github/scripts/render_portal.py --site site --web store/web
 
+      # The schema 2 steps run even when schema 1 failed, so one run reports both stores.
       - name: Read the schema 2 tools commit
         id: v2
+        if: ${{ !cancelled() }}
         env:
           OVERRIDE: ${{ github.event_name == 'schedule' && (vars.NEXFLOW_REF || 'master') || '' }}
         run: |
@@ -95,11 +97,13 @@ jobs:
       # Checks out over the schema 1 tools, so it comes after everything that uses them.
       - name: Build flow-store-tools for schema 2
         id: tools-v2
+        if: ${{ !cancelled() && steps.v2.outcome == 'success' }}
         uses: ./store/.github/actions/flow-store-tools
         with:
           ref: ${{ steps.v2.outputs.ref }}
 
-      - name: Validate and build the schema 2 store
+      - name: Validate the schema 2 store
+        if: ${{ !cancelled() && steps.tools-v2.outcome == 'success' }}
         env:
           TOOLS: ${{ steps.tools-v2.outputs.bin }}
           CATALOG: ${{ steps.tools-v2.outputs.catalog }}
@@ -107,13 +111,29 @@ jobs:
         run: |
           set -euo pipefail
           bash store/.github/scripts/assemble_v2.sh store v2store
-          args=(validate --repo v2store --catalog "$CATALOG" --format github)
+          args=(validate --repo v2store --catalog "$CATALOG" --json result-v2.json --format github)
           if [ -d base/v2/flows ]; then
             bash store/.github/scripts/assemble_v2.sh base v2base
             args+=(--base v2base)
           fi
+          set +e
           "$TOOLS" "${args[@]}"
-          echo "Schema 2 store checked with NexFlow \`$NEXFLOW_SHA\`." >> "$GITHUB_STEP_SUMMARY"
+          status=$?
+          set -e
+          {
+            echo "## Schema 2 store"
+            python3 -I store/.github/scripts/render_report.py result-v2.json --mode summary
+            echo
+            echo "Checked with NexFlow \`$NEXFLOW_SHA\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      - name: Build the schema 2 website before review
+        if: github.event_name != 'schedule'
+        env:
+          TOOLS: ${{ steps.tools-v2.outputs.bin }}
+          CATALOG: ${{ steps.tools-v2.outputs.catalog }}
+        run: |
           "$TOOLS" build-index --repo v2store --catalog "$CATALOG" --out site/v2
           python3 -I store/.github/scripts/render_portal.py --site site/v2 --web store/web --flows-dir v2/flows
 
@@ -122,7 +142,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: validate-result
-          path: result.json
+          path: |
+            result.json
+            result-v2.json
           if-no-files-found: ignore
           retention-days: 7
 

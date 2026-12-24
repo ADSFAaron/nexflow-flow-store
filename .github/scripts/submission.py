@@ -1,5 +1,7 @@
 """Turn a "Submit a flow" issue into the files of a pull request.
 
+    schema   work out which store the flow belongs to, as step outputs: the folder it goes in and
+             the NexFlow commit whose tools check it
     prepare  read the issue body from $ISSUE_BODY, write the flow into a copy of the store,
              and record what happened in <out>/info.json
     comment  combine info.json with the validation report into the issue comment
@@ -23,6 +25,14 @@ import sys
 SLUG = re.compile(r"^[a-z0-9-]{3,50}$")
 LANGUAGES = ["en", "zh-TW", "zh-CN", "ja"]
 MAX_BODY = 200_000
+SHA = re.compile(r"^[0-9a-f]{40}$")
+
+# The flow formats taken as submissions: where such a flow lives, and which file under .github/ pins
+# the tools that read it. Once NexFlow 2.0 is out, drop 1 to stop taking 1.x flows (MAINTAINING.md).
+STORES = {
+    1: ("flows", "nexflow-tools.ref"),
+    2: ("v2/flows", "nexflow-tools-v2.ref"),
+}
 
 # Labels in .github/ISSUE_TEMPLATE/submit-flow.yml. Keep them in step.
 FIELD_SLUG = "Slug"
@@ -66,23 +76,67 @@ def write_json(path, value):
         f.write("\n")
 
 
-def copy_store(store, candidate):
-    """The store's content without .git or .github: what validate needs to compare against."""
+def read_flow(fields):
+    """The Flow field as an object, or why it could not be read: (data, error)."""
+    raw = unfence(fields.get(FIELD_FLOW, ""))
+    if not raw.strip():
+        return None, "The **Flow** field is empty. Paste the flow file exported from NexFlow."
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as e:
+        return None, (f"The **Flow** field is not valid JSON ({e.msg}, line {e.lineno}). "
+                      "Paste the whole exported file, unchanged.")
+    except (ValueError, RecursionError):
+        return None, "The **Flow** field exceeds the supported JSON limits."
+    if not isinstance(data, dict):
+        return None, "The **Flow** field must be a JSON object."
+    return data, None
+
+
+def is_package(data):
+    """A submission package from the app's "Submit to the store": already in store form."""
+    return isinstance(data.get("meta"), dict) and isinstance(data.get("flow"), dict)
+
+
+def schema_of(data):
+    """The flow's format, or None when it is not one the store takes."""
+    version = (data["flow"] if is_package(data) else data).get("schema_version")
+    return version if type(version) is int and version in STORES else None
+
+
+def schema(args):
+    """Prints step outputs. A flow that cannot be read gets the newest store; prepare says why."""
+    body = os.environ.get("ISSUE_BODY", "")
+    data, _ = read_flow(sections(body)) if len(body) <= MAX_BODY else (None, None)
+    flows_dir, ref_file = STORES[(data and schema_of(data)) or max(STORES)]
+    with open(os.path.join(args.store, ".github", ref_file), encoding="utf-8") as f:
+        ref = f.read().strip()
+    if not SHA.fullmatch(ref):
+        print(f"::error file=.github/{ref_file}::must hold one full 40-character commit SHA", file=sys.stderr)
+        return 1
+    print(f"flows-dir={flows_dir}")
+    print(f"ref={ref}")
+    return 0
+
+
+def copy_store(store, candidate, flows_dir):
+    """What validate needs to check the flow against, laid out as one store: `flows/` and the lists."""
     if os.path.exists(candidate):
         shutil.rmtree(candidate)
     os.makedirs(candidate)
-    for name in ("flows", "revoked.json", "featured.json", "maintainers.json"):
+    for name in ("revoked.json", "featured.json", "maintainers.json"):
         src = os.path.join(store, name)
-        if os.path.isdir(src):
-            shutil.copytree(src, os.path.join(candidate, name))
-        elif os.path.isfile(src):
+        if os.path.isfile(src):
             shutil.copy(src, os.path.join(candidate, name))
+    flows = os.path.join(store, flows_dir)
+    if os.path.isdir(flows):
+        shutil.copytree(flows, os.path.join(candidate, "flows"))
     os.makedirs(os.path.join(candidate, "flows"), exist_ok=True)
 
 
-def previous_version(store, slug):
+def previous_version(store, flows_dir, slug):
     try:
-        with open(os.path.join(store, "flows", slug, "meta.json"), encoding="utf-8") as f:
+        with open(os.path.join(store, flows_dir, slug, "meta.json"), encoding="utf-8") as f:
             version = json.load(f).get("version")
             return version if isinstance(version, int) else None
     except (OSError, ValueError):
@@ -101,23 +155,21 @@ def prepare(args):
     if len(body) > MAX_BODY:
         return fail("The issue is too long to be a flow.")
     fields = sections(body)
-    raw = unfence(fields.get(FIELD_FLOW, ""))
-    if not raw.strip():
-        return fail("The **Flow** field is empty. Paste the flow file exported from NexFlow.")
-    try:
-        data = json.loads(raw)
-    except json.JSONDecodeError as e:
-        return fail(f"The **Flow** field is not valid JSON ({e.msg}, line {e.lineno}). "
-                    "Paste the whole exported file, unchanged.")
-    except (ValueError, RecursionError):
-        return fail("The **Flow** field exceeds the supported JSON limits.")
-    if not isinstance(data, dict):
-        return fail("The **Flow** field must be a JSON object.")
+    data, error = read_flow(fields)
+    if error:
+        return fail(error)
+    package = is_package(data)
+    if not package and not ("triggers" in data and "actions" in data):
+        return fail("The **Flow** field is neither a NexFlow flow file nor a store submission package.")
+    version = schema_of(data)
+    if version is None:
+        return fail("The store does not take this flow's format (`schema_version`). "
+                    "Update NexFlow, export the flow again, and paste the new file.")
+    flows_dir, _ = STORES[version]
 
-    copy_store(args.store, args.candidate)
+    copy_store(args.store, args.candidate, flows_dir)
 
-    if isinstance(data.get("meta"), dict) and isinstance(data.get("flow"), dict):
-        # A submission package from the app's "Submit to the store": already in store form.
+    if package:
         info["kind"] = "package"
         slug = data["meta"].get("slug")
         if not isinstance(slug, str) or not SLUG.fullmatch(slug):
@@ -126,9 +178,14 @@ def prepare(args):
         folder = os.path.join(args.candidate, "flows", slug)
         info["update"] = os.path.isdir(folder)
         shutil.rmtree(folder, ignore_errors=True)
+        meta = data["meta"]
+        # The app cannot see the store, so it always writes version 1, also for an update.
+        before = previous_version(args.store, flows_dir, slug)
+        if before is not None and type(meta.get("version")) is int and meta["version"] <= before:
+            meta["version"] = before + 1
         write_json(os.path.join(folder, "flow.json"), data["flow"])
-        write_json(os.path.join(folder, "meta.json"), data["meta"])
-    elif "triggers" in data and "actions" in data:
+        write_json(os.path.join(folder, "meta.json"), meta)
+    else:
         # An ordinary .flow export: the form says what to call it.
         info["kind"] = "export"
         slug = fields.get(FIELD_SLUG, "").strip()
@@ -166,12 +223,10 @@ def prepare(args):
         tags = [t.strip().lower() for t in fields.get(FIELD_TAGS, "").split(",") if t.strip()]
         if tags:
             meta["tags"] = tags
-        before = previous_version(args.store, slug)
+        before = previous_version(args.store, flows_dir, slug)
         if before is not None:
             meta["version"] = before + 1
         write_json(meta_path, meta)
-    else:
-        return fail("The **Flow** field is neither a NexFlow flow file nor a store submission package.")
 
     write_json(os.path.join(args.out, "info.json"), info)
     return 0
@@ -219,6 +274,8 @@ def comment(args):
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="command", required=True)
+    s = sub.add_parser("schema")
+    s.add_argument("--store", required=True)
     a = sub.add_parser("prepare")
     a.add_argument("--store", required=True)
     a.add_argument("--candidate", required=True)
@@ -229,7 +286,7 @@ def main():
     c.add_argument("--report")
     c.add_argument("--ok", default="false")
     args = p.parse_args()
-    sys.exit(prepare(args) if args.command == "prepare" else comment(args))
+    sys.exit({"schema": schema, "prepare": prepare, "comment": comment}[args.command](args))
 
 
 if __name__ == "__main__":

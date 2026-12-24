@@ -29,9 +29,11 @@ Report a flow with the [report form](https://github.com/ADSFAaron/nexflow-flow-s
 A maintainer revokes a flow in one pull request that does both:
 
 1. adds `{ "slug": "…", "reason": "malicious" | "broken", "date": "YYYY-MM-DD", "note": "…" }` to `revoked.json`;
-2. deletes `flows/<slug>/`.
+2. deletes the flow's folder from both stores: `flows/<slug>/` and `v2/flows/<slug>/`, whichever exist.
 
 The slug can never be used again, by anyone. Publishing the store then reaches every app that checks in.
+
+NexFlow 1.9.0 does not check the list: there, a revoked flow disappears from the store and cannot be installed any more, but copies already installed keep running. Later versions check it when the app opens.
 
 ## Repeat offenders
 

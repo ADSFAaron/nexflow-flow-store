@@ -1,6 +1,8 @@
 name: submission
 
-# Turns a "Submit a flow" issue into a pull request.
+# Turns a "Submit a flow" issue into a pull request. The flow's own format decides which store it is
+# for: schema 1 (NexFlow 1.x) goes to flows/, schema 2 (NexFlow 2.0) to v2/flows/, each checked by
+# the tools pinned for it.
 #
 #   check    reads the issue (through an environment variable only), builds the flow's files,
 #            validates them, and comments on the issue. Default-branch code, GITHUB_TOKEN with
@@ -36,6 +38,7 @@ jobs:
     outputs:
       ok: ${{ steps.validate.outputs.ok }}
       slug: ${{ steps.validate.outputs.slug }}
+      flows-dir: ${{ steps.schema.outputs.flows-dir }}
     steps:
       - name: Check out the store (default branch)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,9 +46,17 @@ jobs:
           path: store
           persist-credentials: false
 
+      - name: Work out which store the flow is for
+        id: schema
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: python3 -I store/.github/scripts/submission.py schema --store store >> "$GITHUB_OUTPUT"
+
       - name: Build flow-store-tools
         id: tools
         uses: ./store/.github/actions/flow-store-tools
+        with:
+          ref: ${{ steps.schema.outputs.ref }}
 
       - name: Read the issue
         env:
@@ -60,15 +71,21 @@ jobs:
         env:
           TOOLS: ${{ steps.tools.outputs.bin }}
           CATALOG: ${{ steps.tools.outputs.catalog }}
+          FLOWS_DIR: ${{ steps.schema.outputs.flows-dir }}
           OUT: ${{ runner.temp }}/submission
         run: |
           set -euo pipefail
+          base=store
+          if [ "$FLOWS_DIR" = v2/flows ]; then
+            bash store/.github/scripts/assemble_v2.sh store v2store
+            base=v2store
+          fi
           slug=$(jq -r '.slug // empty' "$OUT/info.json")
           error=$(jq -r '.error // empty' "$OUT/info.json")
           ok=false
           if [ -z "$error" ]; then
             set +e
-            "$TOOLS" validate --repo candidate --catalog "$CATALOG" --base store --json "$OUT/result.json"
+            "$TOOLS" validate --repo candidate --catalog "$CATALOG" --base "$base" --json "$OUT/result.json"
             status=$?
             set -e
             python3 -I store/.github/scripts/render_report.py "$OUT/result.json" --only "$slug" > "$OUT/report.md"
@@ -138,6 +155,7 @@ jobs:
           REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.issue.number }}
           SLUG: ${{ needs.check.outputs.slug }}
+          FLOWS_DIR: ${{ needs.check.outputs.flows-dir }}
           LOGIN: ${{ github.event.issue.user.login }}
           USER_ID: ${{ github.event.issue.user.id }}
           APP_SLUG: ${{ steps.app.outputs.app-slug }}
@@ -145,12 +163,14 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$SLUG" =~ ^[a-z0-9-]{3,50}$ ]] || { echo "bad slug"; exit 1; }
+          case "$FLOWS_DIR" in flows|v2/flows) ;; *) echo "bad folder"; exit 1 ;; esac
+          folder="$FLOWS_DIR/$SLUG"
           branch="submission/issue-$NUMBER"
           git switch -C "$branch"
-          rm -rf "flows/$SLUG"
-          mkdir -p "flows/$SLUG"
-          cp "$FLOW/flow.json" "$FLOW/meta.json" "flows/$SLUG/"
-          git add "flows/$SLUG"
+          rm -rf "$folder"
+          mkdir -p "$folder"
+          cp "$FLOW/flow.json" "$FLOW/meta.json" "$folder/"
+          git add "$folder"
           if git diff --cached --quiet; then
             echo "The submission matches master already; nothing to propose."
             exit 0
@@ -159,11 +179,11 @@ jobs:
           # publish.yml credits them as the flow's author.
           git -c user.name="$APP_SLUG[bot]" -c user.email="$APP_SLUG[bot]@users.noreply.github.com" \
             commit -q --author="$LOGIN <$USER_ID+$LOGIN@users.noreply.github.com>" \
-            -m "flows/$SLUG: submitted in #$NUMBER"
+            -m "$folder: submitted in #$NUMBER"
           git push -f origin "$branch"
           if [ -z "$(gh pr list -R "$REPO" --head "$branch" --state open --json number -q '.[0].number')" ]; then
             gh pr create -R "$REPO" --head "$branch" --base master \
-              --title "flows/$SLUG: submitted in #$NUMBER" \
+              --title "$folder: submitted in #$NUMBER" \
               --body "Submitted by @$LOGIN in #$NUMBER. Edits to the issue update this pull request.
 
           Closes #$NUMBER"

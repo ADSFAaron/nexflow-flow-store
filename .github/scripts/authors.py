@@ -2,8 +2,8 @@
 
     python3 -I authors.py --repo OWNER/NAME SLUG [SLUG ...]   ->  {"slug": "login", ...} on stdout
 
-A flow's author is whoever proposed the change that first put `flows/<slug>/meta.json` on the
-default branch:
+A flow's author is whoever proposed the change that first put `flows/<slug>/meta.json` or
+`v2/flows/<slug>/meta.json`, whichever came first, on the default branch:
 
 - that commit came from a pull request opened by a person: the person who opened it, whatever
   the merge method (a squash merge's commit is authored by the opener anyway);
@@ -22,6 +22,8 @@ import subprocess
 import sys
 
 SLUG = re.compile(r"^[a-z0-9-]{3,50}$")
+# Where flows live: schema 1, then schema 2.
+ROOTS = ("flows", "v2/flows")
 
 
 def gh(*args):
@@ -31,12 +33,20 @@ def gh(*args):
     return run.stdout
 
 
+def first_commit(repo, path):
+    """(when it reached the branch, sha) of the oldest commit that touched [path], or None."""
+    lines = gh("--paginate", f"repos/{repo}/commits?path={path}&per_page=100",
+               "-q", '.[] | "\\(.commit.committer.date) \\(.sha)"').splitlines()
+    return tuple(lines[-1].split()) if lines else None
+
+
 def author(repo, slug):
-    shas = gh("--paginate", f"repos/{repo}/commits?path=flows/{slug}/meta.json&per_page=100",
-              "-q", ".[].sha").split()
-    if not shas:
+    found = [first_commit(repo, f"{root}/{slug}/meta.json") for root in ROOTS]
+    commits = [c for c in found if c]
+    if not commits:
         return None
-    first = shas[-1]
+    # The dates are ISO 8601 in UTC, so they sort as text. A tie goes to flows/, listed first.
+    _, first = min(commits, key=lambda c: c[0])
     pulls = json.loads(gh(f"repos/{repo}/commits/{first}/pulls"))
     merged = [p for p in pulls if p.get("merged_at")]
     if merged:

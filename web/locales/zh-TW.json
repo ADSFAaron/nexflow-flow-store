@@ -66,6 +66,8 @@
   "LAUNCH_SHORTCUT": "開啟 App 捷徑",
   "SIMULATE_TAP": "模擬點擊",
   "SIMULATE_SWIPE": "模擬滑動",
+  "UI_TAP": "點擊螢幕",
+  "UI_GESTURE": "滑動螢幕",
   "WRITE_FILE": "寫入檔案",
   "SET_WALLPAPER": "變更桌布",
   "publisher": "發布者",

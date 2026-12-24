@@ -106,7 +106,7 @@ def technical_steps(flow, copy):
     return "\n".join(output)
 
 
-def flow_details(entry, bundle, locale, copy, page):
+def flow_details(entry, bundle, locale, copy, page, flows_dir):
     lang, text = localized(entry["languages"], locale)
     fields = [localized(field["label"], locale) for field in bundle["meta"].get("setup", [])]
     setup = " · ".join(f'<span lang="{escape(label_lang)}">{escape(label)}</span>' for label_lang, label in fields)
@@ -133,7 +133,7 @@ def flow_details(entry, bundle, locale, copy, page):
         "version": str(entry["version"]),
         "bundle": relative_to(page, entry["bundle"]),
         "sha": entry["sha256"],
-        "flow_source": f"{STORE_REPO}/tree/master/flows/{slug}",
+        "flow_source": f"{STORE_REPO}/tree/master/{flows_dir}/{slug}",
         "report": f"{STORE_REPO}/issues/new?{report_query}",
     }
     return {
@@ -191,7 +191,7 @@ def render_page(site, templates, translations, locale, name, kind, title, descri
     output.write_text(templates["base"].substitute(values, content=content), encoding="utf-8")
 
 
-def render(site, web):
+def render(site, web, flows_dir="flows"):
     templates = {
         kind: Template((web / f"{kind}.html").read_text(encoding="utf-8"))
         for kind in ("base", "portal", "catalog", "detail", "guide", "features")
@@ -244,7 +244,7 @@ def render(site, web):
         for flow in flows:
             _, text = localized(flow["languages"], locale)
             name = flow_path(flow)
-            details = flow_details(flow, bundles[flow["slug"]], locale, copy, path_for(locale, name))
+            details = flow_details(flow, bundles[flow["slug"]], locale, copy, path_for(locale, name), flows_dir)
             render_page(site, templates, translations, locale, name, "detail",
                         f"{text['title']} — NexFlow", text["description"], details)
 
@@ -253,5 +253,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--site", type=Path, required=True, help="Generated flow-store-tools output")
     parser.add_argument("--web", type=Path, required=True, help="Directory containing templates, locales, and assets")
+    parser.add_argument("--flows-dir", default="flows", help="Where the flows live in the repository, for source links")
     args = parser.parse_args()
-    render(args.site, args.web)
+    render(args.site, args.web, args.flows_dir)

@@ -39,6 +39,7 @@ FIELD_SLUG = "Slug"
 FIELD_LANGUAGE = "Language"
 FIELD_TITLE = "Title"
 FIELD_DESCRIPTION = "Description"
+FIELD_CHANGELOG = "What changed"
 FIELD_TAGS = "Tags"
 FIELD_FLOW = "Flow"
 
@@ -143,6 +144,16 @@ def previous_version(store, flows_dir, slug):
         return None
 
 
+def set_changelog(meta, fields):
+    """For an update: what the form says changed, in the form's language if the flow is written in it."""
+    text = fields.get(FIELD_CHANGELOG, "").strip()
+    languages = meta.get("languages")
+    if not text or not isinstance(languages, dict) or not languages:
+        return
+    language = fields.get(FIELD_LANGUAGE, "").strip()
+    meta["changelog"] = {language if language in languages else next(iter(languages)): text}
+
+
 def prepare(args):
     info = {"slug": None, "kind": None, "update": False, "personal_keys": [], "error": None}
 
@@ -181,8 +192,10 @@ def prepare(args):
         meta = data["meta"]
         # The app cannot see the store, so it always writes version 1, also for an update.
         before = previous_version(args.store, flows_dir, slug)
-        if before is not None and type(meta.get("version")) is int and meta["version"] <= before:
-            meta["version"] = before + 1
+        if before is not None:
+            if type(meta.get("version")) is int and meta["version"] <= before:
+                meta["version"] = before + 1
+            set_changelog(meta, fields)
         write_json(os.path.join(folder, "flow.json"), data["flow"])
         write_json(os.path.join(folder, "meta.json"), meta)
     else:
@@ -226,6 +239,7 @@ def prepare(args):
         before = previous_version(args.store, flows_dir, slug)
         if before is not None:
             meta["version"] = before + 1
+            set_changelog(meta, fields)
         write_json(meta_path, meta)
 
     write_json(os.path.join(args.out, "info.json"), info)
@@ -257,6 +271,11 @@ def comment(args):
         out.append("> The pull request leaves them out and asks for them at install time instead, "
                    "but they are still visible here. Edit the issue and remove them, and treat them "
                    "as already seen (for example, change a token).")
+        out.append("")
+
+    if "meta.json changelog: s" in report:
+        out.append(f"This updates a published flow. Edit the issue and use the **{FIELD_CHANGELOG}** field to say "
+                   "what is different, so people who installed it can decide whether to update.")
         out.append("")
 
     out.append(report.replace("<!-- flow-store-validate -->", "").strip())

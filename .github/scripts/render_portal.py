@@ -121,6 +121,12 @@ def flow_details(entry, bundle, locale, copy, page, flows_dir):
     official = ""
     if entry.get("official"):
         official = f'<div><dt>{escape(copy["publisher"])}</dt><dd>{escape(copy["official"])}</dd></div>'
+    changelog = ""
+    changes = {code: change for code, change in bundle["meta"].get("changelog", {}).items() if change.strip()}
+    if changes:
+        change_lang, change = localized(changes, locale)
+        changelog = (f'<div><dt>{escape(copy["changelog_label"])}</dt>'
+                     f'<dd lang="{escape(change_lang)}">{escape(change)}</dd></div>')
     slug = quote(entry["slug"], safe="")
     report_query = urlencode({"template": "report-flow.yml", "slug": entry["slug"], "version": entry["version"]})
     values = {
@@ -139,6 +145,7 @@ def flow_details(entry, bundle, locale, copy, page, flows_dir):
     return {
         **{key: escape(value) for key, value in values.items()},
         "setup_values": setup or escape(copy["no_setup"]),
+        "changelog": changelog,
         "author": author,
         "official": official,
         "technical_steps": technical_steps(bundle["flow"], copy),

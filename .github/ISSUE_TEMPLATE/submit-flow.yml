@@ -39,6 +39,11 @@ body:
     attributes:
       label: Description
       description: What the flow does, and what someone should change after installing it.
+  - type: textarea
+    id: changelog
+    attributes:
+      label: What changed
+      description: Only when you update a flow that is already in the store. Say what is different from the version before, in at most 500 characters. The app shows it to people deciding whether to update.
   - type: input
     id: tags
     attributes:

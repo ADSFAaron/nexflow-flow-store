@@ -47,6 +47,7 @@
   "risks": "需留意的動作",
   "no_risks": "無標記的高風險動作",
   "flow_version": "流程版本",
+  "changelog_label": "這一版的變更",
   "author": "作者",
   "get_app": "取得 NexFlow",
   "install_note": "在 NexFlow 1.9.0 以上的「流程」頁點「＋」，選「從商店取得」，就能安裝這個流程。",

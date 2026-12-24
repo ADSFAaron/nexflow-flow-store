@@ -47,6 +47,7 @@
   "risks": "Actions to review",
   "no_risks": "No flagged high-risk actions",
   "flow_version": "Flow version",
+  "changelog_label": "Changed in this version",
   "author": "Author",
   "get_app": "Get NexFlow",
   "install_note": "In NexFlow 1.9.0 or later, open My Flows, tap “+”, and choose Get from the store to install this flow.",

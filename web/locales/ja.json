@@ -47,6 +47,7 @@
   "risks": "確認が必要なアクション",
   "no_risks": "高リスクとして検出されたアクションなし",
   "flow_version": "フローのバージョン",
+  "changelog_label": "このバージョンの変更点",
   "author": "作者",
   "get_app": "NexFlow を入手",
   "install_note": "NexFlow 1.9.0 以降のフロー画面で「＋」をタップして「ストアから入手」を選ぶと、このフローをインストールできます。",

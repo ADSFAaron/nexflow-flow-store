@@ -70,6 +70,18 @@ def unfence(text):
     return m.group(1) if m else text
 
 
+def tool_error(output):
+    """The tool's reason, as inline code. It can quote the submitted file, and the bot must not post
+    a stranger's links or mentions as its own: Markdown inside a code span does nothing."""
+    lines = output.strip().splitlines()
+    if not lines:
+        return ""
+    # Only the first line: the ones after it repeat the input.
+    reason = re.sub(r"[^\S ]|[\x00-\x1f\x7f\u200b-\u200f\u2028-\u202e\u2066-\u2069]", " ", lines[0])
+    reason = reason.removeprefix("error: ").replace("`", "'").strip()[:300]
+    return f"`{reason}`" if reason else ""
+
+
 def write_json(path, value):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -224,8 +236,8 @@ def prepare(args):
             capture_output=True, text=True,
         )
         if run.returncode != 0:
-            return fail("The flow file could not be read: " + run.stdout.strip().splitlines()[-1][:300]
-                        if run.stdout.strip() else "The flow file could not be read.")
+            reason = tool_error(run.stdout)
+            return fail(f"The flow file could not be read: {reason}" if reason else "The flow file could not be read.")
         with open(setup, encoding="utf-8") as f:
             info["personal_keys"] = sorted({s["target"]["key"] for s in json.load(f)})
 

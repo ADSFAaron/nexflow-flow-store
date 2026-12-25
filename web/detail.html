@@ -6,10 +6,18 @@
     <p class="intro" lang="$flow_locale">$flow_description</p>
   </header>
   <div class="detail-grid">
+    <section class="detail-main" aria-labelledby="detail-steps">
+      <h2 id="detail-steps">$steps_title</h2>
+      <div class="steps">
+        $plain_steps
+      </div>
+    </section>
     <section class="detail-main" aria-labelledby="detail-facts">
       <h2 id="detail-facts">$requirements</h2>
       <dl class="facts">
         <div><dt>$setup</dt><dd>$setup_values</dd></div>
+        <div><dt>$permissions</dt><dd>$permission_values</dd></div>
+        $websites
         <div><dt>$compatibility</dt><dd>$compatibility_text</dd></div>
         <div><dt>$risks</dt><dd>$risk_values</dd></div>
         <div><dt>$flow_version</dt><dd>$version</dd></div>
@@ -21,6 +29,7 @@
     <aside class="install-panel" aria-labelledby="install-title">
       <h2 id="install-title">$get_app</h2>
       <p>$install_note</p>
+      <p>$play_note</p>
       <a class="button primary" href="$play_url">$install</a>
       <div class="install-links"><a href="$apk_url">GitHub APK</a><a href="$start">$getting_started</a></div>
     </aside>

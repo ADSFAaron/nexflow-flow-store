@@ -4,16 +4,23 @@ import argparse
 import json
 import posixpath
 import shutil
+import sys
 from html import escape
 from pathlib import Path
 from string import Template
 from urllib.parse import quote, urlencode
+
+# `python3 -I` leaves the script's own folder off the path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import flow_steps  # noqa: E402
 
 
 DEFAULT_LOCALE = "zh-TW"
 PLAY_URL = "https://play.google.com/store/apps/details?id=com.adsf.nexflow"
 APK_URL = "https://github.com/ADSFAaron/NexFlow/releases/latest"
 STORE_REPO = "https://github.com/ADSFAaron/nexflow-flow-store"
+# The first NexFlow with the store in it. A flow may run on older ones, but cannot be installed there.
+STORE_SINCE = "1.9.0"
 CATEGORIES = {
     "routine": {"sleep", "morning"},
     "power": {"battery", "charging"},
@@ -82,6 +89,56 @@ def flow_list(flows, locale, copy, page, layout):
     return f'<ul class="{layout}">\n{items}\n</ul>'
 
 
+def version_order(version):
+    return [int(part) if part.isdigit() else 0 for part in version.split(".")]
+
+
+def plain_steps(flow, copy, describer):
+    """What the flow does in words: when, only if, then."""
+    triggers = [(0, True, describer.sentence("trigger", step)) for step in flow["triggers"]]
+    conditions = [(0, True, describer.sentence("condition", step)) for step in flow.get("conditions", [])]
+    when = copy["manual_when"]
+    if len(triggers) > 1:
+        when = copy["triggers_all" if flow["trigger_logic"] == "ALL" else "triggers_any"]
+    output = []
+    texts = []
+    for heading, steps, tag in (
+        (when, triggers, "ul"),
+        (copy["conditions"], conditions, "ul"),
+        (copy["manual_then"], list(describer.actions(flow)), "ol"),
+        (copy["variables"], [(0, True, text) for text in flow_steps.variables(flow, describer)], "ul"),
+    ):
+        if not steps:
+            continue
+        entries = []
+        for depth, enabled, text in steps:
+            texts.append(text)
+            if not enabled:
+                text += f' ({copy["disabled"]})'
+            nested = f' class="depth-{min(depth, 3)}"' if depth else ""
+            entries.append(f"<li{nested}>{escape(text)}</li>")
+        output.append(f'<h3>{escape(heading)}</h3><{tag}>{"".join(entries)}</{tag}>')
+    if any("{{" in text for text in texts):
+        output.append(f'<p class="steps-note">{escape(copy["steps_variables"])}</p>')
+    return "\n".join(output)
+
+
+def setup_fields(meta, flow, locale, copy, describer):
+    """The labels of what the user fills in, and for an optional one what leaving it blank means."""
+    types = {(kind, step["id"]): step["type"]
+             for kind in ("trigger", "condition", "action") for step in flow.get(f"{kind}s", [])}
+    entries = []
+    for field in meta.get("setup", []):
+        lang, label = localized(field["label"], locale)
+        note = ""
+        if field.get("optional"):
+            target = field["target"]
+            blank = describer.when_blank(types.get((target["kind"], target["item"]), ""), target["key"])
+            note = copy["setup_optional_blank"].format(meaning=blank) if blank else copy["setup_optional"]
+        entries.append(f'<span lang="{escape(lang)}">{escape(label)}</span>{escape(note)}')
+    return "<br>".join(entries)
+
+
 def technical_steps(flow, copy):
     triggers = "triggers_all" if flow["trigger_logic"] == "ALL" else "triggers_any"
     groups = (
@@ -106,12 +163,23 @@ def technical_steps(flow, copy):
     return "\n".join(output)
 
 
-def flow_details(entry, bundle, locale, copy, page, flows_dir):
+def flow_details(entry, bundle, locale, copy, words, page, flows_dir):
     lang, text = localized(entry["languages"], locale)
-    fields = [localized(field["label"], locale) for field in bundle["meta"].get("setup", [])]
-    setup = " · ".join(f'<span lang="{escape(label_lang)}">{escape(label)}</span>' for label_lang, label in fields)
+    meta, flow = bundle["meta"], bundle["flow"]
+    describer = flow_steps.Describer(words, {
+        (field["target"]["kind"], field["target"]["item"], field["target"]["key"]): localized(field["label"], locale)[1]
+        for field in meta.get("setup", [])
+    })
+    setup = setup_fields(meta, flow, locale, copy, describer)
+    permissions = [copy[f"perm_{name}"] for name in flow_steps.permissions(flow, describer.setup)]
+    hosts = flow_steps.websites(flow, describer)
+    websites = ""
+    if hosts:
+        names = "<br>".join(escape(host) for host in hosts)
+        websites = f'<div><dt>{escape(copy["websites"])}</dt><dd>{names}</dd></div>'
+    min_version = max(entry["min_app_version"], STORE_SINCE, key=version_order)
     builds = " / ".join(FLAVOR_LABELS.get(flavor, flavor) for flavor in entry["flavors"])
-    compatibility = copy["compatibility_text"].format(version=entry["min_app_version"], flavors=builds) if builds else copy["no_compatible"]
+    compatibility = copy["compatibility_text"].format(version=min_version, flavors=builds) if builds else copy["no_compatible"]
     risks = " · ".join(copy.get(risk, risk) for risk in entry["risks"])
     author = ""
     if entry["author"] != "unknown":
@@ -145,10 +213,13 @@ def flow_details(entry, bundle, locale, copy, page, flows_dir):
     return {
         **{key: escape(value) for key, value in values.items()},
         "setup_values": setup or escape(copy["no_setup"]),
+        "permission_values": "<br>".join(map(escape, permissions)) or escape(copy["no_permissions"]),
+        "websites": websites,
+        "plain_steps": plain_steps(flow, copy, describer),
         "changelog": changelog,
         "author": author,
         "official": official,
-        "technical_steps": technical_steps(bundle["flow"], copy),
+        "technical_steps": technical_steps(flow, copy),
     }
 
 
@@ -198,17 +269,26 @@ def render_page(site, templates, translations, locale, name, kind, title, descri
     output.write_text(templates["base"].substitute(values, content=content), encoding="utf-8")
 
 
+def read_translations(folder):
+    """One JSON file per language, the default language first, all with the same keys."""
+    translations = {path.stem: read_json(path) for path in sorted(folder.glob("*.json"))}
+    translations = {DEFAULT_LOCALE: translations.pop(DEFAULT_LOCALE), **translations}
+    required = translations[DEFAULT_LOCALE].keys()
+    for locale, copy in translations.items():
+        if copy.keys() != required:
+            raise ValueError(f"Translation keys differ from {DEFAULT_LOCALE} in {folder.name}/{locale}")
+    return translations
+
+
 def render(site, web, flows_dir="flows"):
     templates = {
         kind: Template((web / f"{kind}.html").read_text(encoding="utf-8"))
         for kind in ("base", "portal", "catalog", "detail", "guide", "features")
     }
-    translations = {path.stem: read_json(path) for path in sorted((web / "locales").glob("*.json"))}
-    translations = {DEFAULT_LOCALE: translations.pop(DEFAULT_LOCALE), **translations}
-    required = translations[DEFAULT_LOCALE].keys()
-    for locale, copy in translations.items():
-        if copy.keys() != required:
-            raise ValueError(f"Translation keys differ from {DEFAULT_LOCALE} in {locale}")
+    translations = read_translations(web / "locales")
+    step_words = read_translations(web / "steps")
+    if step_words.keys() != translations.keys():
+        raise ValueError("web/steps and web/locales must have the same languages")
     index = read_json(site / "index.json")
     by_slug = {flow["slug"]: flow for flow in index["flows"]}
     featured = list(dict.fromkeys(slug for slug in index.get("featured", []) if slug in by_slug))
@@ -251,7 +331,8 @@ def render(site, web, flows_dir="flows"):
         for flow in flows:
             _, text = localized(flow["languages"], locale)
             name = flow_path(flow)
-            details = flow_details(flow, bundles[flow["slug"]], locale, copy, path_for(locale, name), flows_dir)
+            details = flow_details(flow, bundles[flow["slug"]], locale, copy, step_words[locale],
+                                   path_for(locale, name), flows_dir)
             render_page(site, templates, translations, locale, name, "detail",
                         f"{text['title']} — NexFlow", text["description"], details)
 

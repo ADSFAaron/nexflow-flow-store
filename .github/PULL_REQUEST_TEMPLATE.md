@@ -1,6 +1,6 @@
 <!-- Adding or changing a flow? Fill this in. Changing anything else? Delete it and say what and why. -->
 
-**Flow:** `flows/<slug>` <!-- or v2/flows/<slug> for NexFlow 2.0 -->
+**Flow:** `v2/flows/<slug>` <!-- NexFlow 2.0 only; 1.x flows are no longer taken -->
 
 **What it does and why it's useful:**
 

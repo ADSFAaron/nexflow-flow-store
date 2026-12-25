@@ -6,7 +6,7 @@
 
 - **瀏覽：** <https://adsfaaron.github.io/nexflow-flow-store/>。每個流程都有一頁說明：它做什麼、安裝時要你填什麼，以及用到哪些高風險動作（傳簡訊、打電話、連網等）。
 - **安裝：** 在 App 裡安裝（NexFlow 1.9.0 以上）：「流程」頁的「＋」→「從商店取得」。商店的流程裝好時是關閉的；個人資訊（Wi-Fi 名稱、電話號碼、要開哪個 App）一律在安裝時由你填，不會放在流程裡。
-- **投稿：** 見 [CONTRIBUTING.md](CONTRIBUTING.md)（英文）。可以自己開 pull request，也可以填 issue 表單，由機器人替你開。
+- **投稿：** 見 [CONTRIBUTING.md](CONTRIBUTING.md)（英文）。可以自己開 pull request，也可以填 issue 表單，由機器人替你開。新流程只收 NexFlow 2.0 匯出的，2.0 尚未發布。
 - **檢舉流程：** [填寫檢舉表單](https://github.com/ADSFAaron/nexflow-flow-store/issues/new?template=report-flow.yml)。處理方式見 [MODERATION.md](MODERATION.md)。
 - **商店本身的資安問題：** 見 [SECURITY.md](SECURITY.md)。
 

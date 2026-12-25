@@ -152,9 +152,9 @@ CI 過了不代表可以合併。每個 PR 要看：
 | `/v2/` | `v2/flows/` | NexFlow 2.0 | `.github/nexflow-tools-v2.ref` |
 
 - `featured.json`、`revoked.json`、`maintainers.json`、`web/` 兩邊共用。撤下流程時，兩邊的資料夾都要刪。
-- 投稿看流程自己的 `schema_version` 決定進哪一邊：1 進 `flows/`，2 進 `v2/flows/`，各用自己的工具驗證。1.x 的投稿要出現在 2.0，另外開 PR 在 `v2/flows/` 放轉換後的版本。
+- 投稿只收 `schema_version` 2，進 `v2/flows/`。**1.x 已停收**（2026-12-25）：它的驗證工具不再更新，沒有之後收緊的規則。`flows/` 只能刪除，`validate` 會擋下新增與修改；已上架的照常發布。
 - **NexFlow 2.0 發布當天**，同一個 PR 裡：
   1. `nexflow-tools-v2.ref` 指到改版號的 commit。
   2. `v2/flows/` 每個流程的 `requirements.min_app_version` 改成 `2.0.0`（工具換了之後，驗證會要求這個值）。
-  3. `.github/scripts/submission.py` 的 `STORES` 拿掉 `1`，停收 1.x 格式的投稿。之後 `flows/` 只處理撤下。
+  3. 拿掉「2.0 尚未發布」的說明：`CONTRIBUTING.md`、`README.md`、`README.zh-TW.md`、`submit-flow.yml`、`submission.py` 的回覆。
   4. `CONTRIBUTING.md` 寫上從 App 投稿的步驟（#16）。

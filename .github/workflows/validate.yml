@@ -67,6 +67,24 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
+      # Its pinned tools no longer get rule fixes, so nothing new may come in through them.
+      - name: Allow only removals in the schema 1 store
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          mkdir -p base/flows store/flows
+          changed=$(LC_ALL=C diff -rq --no-dereference base/flows store/flows | grep -v '^Only in base/flows' || true)
+          if [ -n "$changed" ]; then
+            message="flows/ (NexFlow 1.x) is closed: flows there can only be removed. Put a flow exported from NexFlow 2.0 in v2/flows/."
+            echo "$changed"
+            echo "::error::$message"
+            if [ -f result.json ]; then
+              jq --arg m "$message" '.ok = false | .problems += [$m]' result.json > closed.json
+              mv closed.json result.json
+            fi
+            exit 1
+          fi
+
       - name: Build the website before review
         if: github.event_name != 'schedule'
         env:

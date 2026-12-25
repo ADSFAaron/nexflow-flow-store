@@ -7,7 +7,9 @@
 
 網站版型、樣式和翻譯放在 `web/`。發布時，`.github/scripts/render_portal.py` 讀取產生好的 `site/index.json` 和流程資料包，為每種語言產出首頁、`catalog.html`、`features.html`、`guide.html` 和流程詳情頁。繁中保留原始路徑，其他語言以語言代碼分目錄。首頁取 `featured.json` 前三個仍上架的精選流程。
 
-要增加語言，在 `web/locales/` 新增以 BCP 47 語言代碼命名的 JSON，提供與 `zh-TW.json` 相同的鍵。建置會檢查翻譯鍵，並自動產生語言選單與對應路徑。流程名稱、描述與安裝欄位各自讀取流程資料包。缺少所選語言時，依序採用英文、繁中及資料包內第一個可用語言，並標註實際內容的語言。
+流程詳情頁的白話步驟、需要的權限和連線網站由 `.github/scripts/flow_steps.py` 從流程內容產生，句子放在 `web/steps/`，檔案開頭說明鍵的寫法。NexFlow 新增步驟類型時，在四個語言各補一句；沒補的步驟會顯示類型名稱，不會擋住發布。權限對照表照 App 的 `FlowPermissionChecker`，App 改了要跟著改。
+
+要增加語言，在 `web/locales/` 與 `web/steps/` 各新增以 BCP 47 語言代碼命名的 JSON，提供與 `zh-TW.json` 相同的鍵。建置會檢查翻譯鍵，並自動產生語言選單與對應路徑。流程名稱、描述與安裝欄位各自讀取流程資料包。缺少所選語言時，依序採用英文、繁中及資料包內第一個可用語言，並標註實際內容的語言。
 
 ### Android 網頁連結
 
@@ -118,7 +120,10 @@ CI 過了不代表可以合併。每個 PR 要看：
 - 改別人的流程時，留言會 @ 原作者；不必等他回覆。
 - 合併方式不限；作者的判定不受影響（見 `.github/scripts/authors.py`）。
 
-合併後 publish 會停在 `production` 等核准，按下去才會簽章上線。最多等 30 天，超過就要重新執行 publish。
+合併後 publish 會停在 `production` 等核准，按下去才會簽章上線。最多等 30 天。
+
+- **逾期要重發**：到 Actions → publish → **Run workflow**，選 `master`。**不要對舊的執行按 Re-run**：它會用當時的 commit 重建，可能讓之後才下架的流程又上架。
+- **一次只跑一個 publish**：前一個還在等核准時，新的不會開始。要趕著上線（例如下架惡意流程），先到舊的執行按 Reject。
 
 ### 檢舉與下架
 

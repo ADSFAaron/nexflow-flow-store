@@ -233,6 +233,16 @@ nav a[aria-current] { background: var(--tint); }
 .detail-main, .install-panel { padding: clamp(1rem, 3vw, 1.55rem); border-radius: 1.35rem; background: var(--paper); }
 .install-panel { background: var(--tint); }
 .detail-grid h2 { font-size: 1.2rem; }
+.detail-grid > .detail-main { grid-column: 1; }
+.detail-grid > .install-panel { grid-column: 2; grid-row: 1 / span 2; }
+.steps { overflow-wrap: anywhere; }
+.steps h3 { margin-top: .9rem; color: var(--accent); font-size: .9rem; }
+.steps ul, .steps ol { margin: .3rem 0 0; padding-inline-start: 1.4rem; }
+.steps li + li { margin-top: .25rem; }
+.steps .depth-1 { margin-inline-start: 1.4rem; }
+.steps .depth-2 { margin-inline-start: 2.8rem; }
+.steps .depth-3 { margin-inline-start: 4.2rem; }
+.steps-note { margin-top: .8rem; color: var(--muted); font-size: .9rem; }
 .facts { margin: .55rem 0 0; }
 .facts div { display: grid; grid-template-columns: minmax(7rem, .7fr) 1fr; gap: .25rem 1rem; padding-block: .6rem; border-bottom: 1px solid var(--line); }
 .facts div:last-child { border-bottom: 0; padding-bottom: 0; }
@@ -246,6 +256,7 @@ nav a[aria-current] { background: var(--tint); }
 @media (max-width: 45rem) {
   .shell { width: calc(100% - 2rem); }
   .hero, .detail-grid { grid-template-columns: 1fr; }
+  .detail-grid > .detail-main, .detail-grid > .install-panel { grid-column: 1; grid-row: auto; }
   .hero-visual { width: min(100%, 28rem); }
   .cards, .feature-list, .features-grid { grid-template-columns: 1fr; }
   .masthead { flex-wrap: wrap; column-gap: .5rem; }

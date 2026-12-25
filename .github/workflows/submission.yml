@@ -1,8 +1,8 @@
 name: submission
 
 # Turns a "Submit a flow" issue into a pull request. The flow's own format decides which store it is
-# for: schema 1 (NexFlow 1.x) goes to flows/, schema 2 (NexFlow 2.0) to v2/flows/, each checked by
-# the tools pinned for it.
+# for: schema 2 (NexFlow 2.0) goes to v2/flows/, checked by the tools pinned for it. Schema 1
+# (NexFlow 1.x) is no longer taken, and the comment says so.
 #
 #   check    reads the issue (through an environment variable only), builds the flow's files,
 #            validates them, and comments on the issue. Default-branch code, GITHUB_TOKEN with
@@ -163,7 +163,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$SLUG" =~ ^[a-z0-9-]{3,50}$ ]] || { echo "bad slug"; exit 1; }
-          case "$FLOWS_DIR" in flows|v2/flows) ;; *) echo "bad folder"; exit 1 ;; esac
+          [ "$FLOWS_DIR" = v2/flows ] || { echo "bad folder"; exit 1; }
           folder="$FLOWS_DIR/$SLUG"
           branch="submission/issue-$NUMBER"
           git switch -C "$branch"

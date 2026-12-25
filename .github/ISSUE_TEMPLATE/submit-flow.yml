@@ -6,9 +6,13 @@ body:
   - type: markdown
     attributes:
       value: |
+        **Flows from NexFlow 2.0 only.** Flows exported from NexFlow 1.x are no longer accepted, and 2.0 is not out yet.
+
         A bot reads this issue, checks the flow, and opens a pull request for you. Editing the issue runs the check again.
 
         **This issue is public.** Before pasting, remove anything personal: Wi-Fi names, phone numbers, places, API tokens. The check moves those into "fill in when installing" fields, but whatever you paste here stays visible.
+
+        **只收 NexFlow 2.0 匯出的流程。** 1.x 匯出的流程已停止收件，2.0 尚未發布。
 
         機器人會讀取這個 issue、檢查流程並替你開 pull request；編輯 issue 會重新檢查。**這個 issue 是公開的**，貼上前請先拿掉個人資訊（Wi-Fi 名稱、電話、地點、API token）。
   - type: input

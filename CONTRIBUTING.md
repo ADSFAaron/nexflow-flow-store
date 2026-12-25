@@ -4,16 +4,18 @@ Thanks for sharing. A flow you add here can be installed by anyone, by people wh
 
 ## Three ways to submit
 
+**The store takes flows from NexFlow 2.0 only, and 2.0 is not out yet.** Flows exported from NexFlow 1.x are no longer accepted. The ones already published stay in the store for 1.x users.
+
 1. **Issue form (easiest).** In NexFlow, export the flow, then [fill in the form](https://github.com/ADSFAaron/nexflow-flow-store/issues/new?template=submit-flow.yml) and paste the file. A bot checks it, moves personal values into install-time fields, and opens a pull request credited to you. Edit the issue to fix problems; the check runs again. To update a flow, use the same slug and fill in **What changed**.
 2. **From the app.** A coming NexFlow version adds "Submit to store", which prepares the same thing and opens the form for you.
-3. **Pull request.** Add `flow.json` and `meta.json` yourself, in `flows/<slug>/` for a flow exported from NexFlow 1.x (`"schema_version": 1`) or `v2/flows/<slug>/` for NexFlow 2.0 (`"schema_version": 2`) (format below). The `validate` check comments on your pull request with what it found.
+3. **Pull request.** Add `flow.json` and `meta.json` yourself, in `v2/flows/<slug>/` (`"schema_version": 2`, format below). `flows/` holds the 1.x flows, which can only be removed. The `validate` check comments on your pull request with what it found.
 
 **Whatever you paste into an issue is public**, even after you edit it. Remove Wi-Fi names, phone numbers, places and tokens before you paste.
 
 ## What a flow folder holds
 
 ```
-flows/<slug>/        (or v2/flows/<slug>/)
+v2/flows/<slug>/
   flow.json   the flow, exactly as NexFlow exports it, with personal values left empty
   meta.json   title, description, tags, and the fields the installer fills in
 ```
@@ -44,7 +46,7 @@ Nothing else goes in the folder. The store's web pages are generated from these 
 
 - **`slug`** equals the folder name: 3–50 lowercase letters, digits or hyphens. It is permanent: it cannot be renamed, and a removed slug can never be used again.
 - **`version`** starts at 1. Any change to either file must raise it.
-- **`changelog`**: what changed in this version, per language, for example `"changelog": { "en": "Wi-Fi name is now optional." }`. Leave it out of a flow's first version. In `v2/flows/` it is required when you raise `version`, and must be new each time: an update replaces a flow that may be running on someone's phone, and this is what they read before agreeing. Plain text, at most 500 characters, only in languages the flow has. Describe the difference from the version before, not the whole history.
+- **`changelog`**: what changed in this version, per language, for example `"changelog": { "en": "Wi-Fi name is now optional." }`. Leave it out of a flow's first version. It is required when you raise `version`, and must be new each time: an update replaces a flow that may be running on someone's phone, and this is what they read before agreeing. Plain text, at most 500 characters, only in languages the flow has. Describe the difference from the version before, not the whole history.
 - **`languages`**: at least one of `en`, `zh-TW`, `zh-CN`, `ja`. Title at most 60 characters, description at most 2000. The app shows the user's language, or falls back and says which language it is showing.
 - **`tags`**: at most 10, lowercase.
 - **`setup`**: each entry takes over one setting of one step. The installer fills it in; in `flow.json` that setting is `""`. Every label needs every language in `languages`. Mark API keys and tokens `"secret": true` so the app hides them. Add `"optional": true` when the flow works without a value (the user may leave it blank and the flow keeps what `flow.json` has, usually `""`); leave it out when the flow is useless without one. Optional is shown as "(optional)" in the app and on the site.
@@ -52,7 +54,7 @@ Nothing else goes in the folder. The store's web pages are generated from these 
 
 ## The rules
 
-The `validate` check enforces these with NexFlow's own code. You can run it yourself: build `flow-store-tools` from the NexFlow repository and run `flow-store-tools validate --repo . --catalog docs/flow-catalog.json`.
+The `validate` check enforces these with NexFlow's own code. You can run it yourself: build `flow-store-tools` from the NexFlow repository and run `flow-store-tools validate --repo <store>/v2 --catalog docs/flow-catalog.json`.
 
 - **Only what the app has.** Every trigger, condition, action and setting must exist in NexFlow, with an allowed value. A setting with fixed choices (a menu or a switch) must hold one of them, never a `{{variable}}`. No two triggers, conditions or actions may share an `id`. The store works out the oldest app version and which builds (GitHub, Google Play) can run it.
 - **Arrives off.** `"enabled": false` in `flow.json`. The user switches it on.

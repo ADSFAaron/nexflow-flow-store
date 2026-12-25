@@ -28,9 +28,8 @@ MAX_BODY = 200_000
 SHA = re.compile(r"^[0-9a-f]{40}$")
 
 # The flow formats taken as submissions: where such a flow lives, and which file under .github/ pins
-# the tools that read it. Once NexFlow 2.0 is out, drop 1 to stop taking 1.x flows (MAINTAINING.md).
+# the tools that read it. Schema 1 (NexFlow 1.x) is closed: its tools no longer get rule fixes.
 STORES = {
-    1: ("flows", "nexflow-tools.ref"),
     2: ("v2/flows", "nexflow-tools-v2.ref"),
 }
 
@@ -186,6 +185,10 @@ def prepare(args):
         return fail("The **Flow** field is neither a NexFlow flow file nor a store submission package.")
     version = schema_of(data)
     if version is None:
+        written = (data["flow"] if package else data).get("schema_version")
+        if type(written) is int and written == 1:
+            return fail("The store no longer takes flows from NexFlow 1.x. Submissions reopen with NexFlow 2.0: "
+                        "once it is out, export the flow again from it and paste the new file.")
         return fail("The store does not take this flow's format (`schema_version`). "
                     "Update NexFlow, export the flow again, and paste the new file.")
     flows_dir, _ = STORES[version]

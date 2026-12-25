@@ -54,11 +54,11 @@ Nothing else goes in the folder. The store's web pages are generated from these 
 
 The `validate` check enforces these with NexFlow's own code. You can run it yourself: build `flow-store-tools` from the NexFlow repository and run `flow-store-tools validate --repo . --catalog docs/flow-catalog.json`.
 
-- **Only what the app has.** Every trigger, condition, action and setting must exist in NexFlow, with an allowed value. The store works out the oldest app version and which builds (GitHub, Google Play) can run it.
+- **Only what the app has.** Every trigger, condition, action and setting must exist in NexFlow, with an allowed value. A setting with fixed choices (a menu or a switch) must hold one of them, never a `{{variable}}`. No two triggers, conditions or actions may share an `id`. The store works out the oldest app version and which builds (GitHub, Google Play) can run it.
 - **Arrives off.** `"enabled": false` in `flow.json`. The user switches it on.
 - **Personal values are never in the flow.** Wi-Fi names, Bluetooth devices, places, phone numbers, contacts, NFC tags, apps, app shortcuts, screen coordinates, file paths, images and HTTP headers are either empty or a `setup` field, and never a `{{variable}}`.
 - **Data from strangers stays contained.** Anything a trigger hands the flow (an SMS or notification text, a caller's number) and anything a web request returns may not reach a setting that sends, calls, opens or writes.
-- **Web addresses are fixed.** `https://` and a public host name, written out, not built from variables. No `localhost`, private or local network addresses, or raw IP addresses. Or leave the whole address to the installer as a `setup` field.
+- **Web addresses are fixed.** `https://` and a public host name, written out, not built from variables. No `localhost`, private or local network addresses, raw IP addresses, or user name before the host. Write an international name in its `xn--` form. Or leave the whole address to the installer as a `setup` field.
 - **Global variables:** only ones the flow declares itself. The app renames them per install so two flows never share one by accident.
 - **Limits:** loops repeat at most 100 times; regular expressions stay short.
 

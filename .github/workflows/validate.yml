@@ -153,7 +153,8 @@ jobs:
           CATALOG: ${{ steps.tools-v2.outputs.catalog }}
         run: |
           "$TOOLS" build-index --repo v2store --catalog "$CATALOG" --out site/v2
-          python3 -I store/.github/scripts/render_portal.py --site site/v2 --web store/web --flows-dir v2/flows
+          python3 -I store/.github/scripts/render_portal.py --site site/v2 --web store/web --flows-dir v2/flows \
+            --url https://adsfaaron.github.io/nexflow-flow-store/v2/ --unlisted
 
       - name: Keep the result for report-validate
         if: always() && github.event_name == 'pull_request'

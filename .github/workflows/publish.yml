@@ -100,7 +100,8 @@ jobs:
           set -euo pipefail
           bash store/.github/scripts/assemble_v2.sh store v2store
           "$TOOLS" build-index --repo v2store --catalog "$CATALOG" --out site/v2 --authors authors.json --now "$NOW"
-          python3 -I store/.github/scripts/render_portal.py --site site/v2 --web store/web --flows-dir v2/flows
+          python3 -I store/.github/scripts/render_portal.py --site site/v2 --web store/web --flows-dir v2/flows \
+            --url "$SITE_URL/v2/" --unlisted
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

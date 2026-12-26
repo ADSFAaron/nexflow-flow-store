@@ -15,6 +15,11 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* A script shows these once it runs. Keep their place until then, so the page does not jump. */
+@media (scripting: enabled) {
+  .catalog-controls[hidden] { display: block !important; visibility: hidden; }
+  .carousel-controls[hidden] { display: flex !important; visibility: hidden; }
+}
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap;
@@ -117,8 +122,8 @@ nav a[aria-current] { background: var(--tint); }
   background: var(--paper); text-decoration: none; overflow-wrap: anywhere;
 }
 .cards a:hover, .flow-list a:hover, .feature-list a:hover { border-color: var(--outline); }
-.cards h3, .flow-list h3, .feature-list h3 { margin-block: .22rem .3rem; font-size: 1.13rem; }
-.cards a:hover h3, .flow-list a:hover h3, .feature-list a:hover h3 { text-decoration: underline; }
+.cards h3, .flow-list h2, .feature-list h3 { margin-block: .22rem .3rem; font-size: 1.13rem; }
+.cards a:hover h3, .flow-list a:hover h2, .feature-list a:hover h3 { text-decoration: underline; }
 .flow-tag { color: var(--accent); font-size: .875rem; font-weight: 650; }
 .flow-desc, .result-count, .feature-list p, .install-panel p { color: var(--muted); }
 .feature-list a { border-color: var(--line); }
@@ -204,6 +209,7 @@ nav a[aria-current] { background: var(--tint); }
 .filters button:hover { background: var(--tint); }
 .filters button[aria-pressed="true"] { color: white; background: var(--ink); border-color: var(--ink); }
 .filters button[aria-pressed="true"]::before { content: "✓"; margin-inline-end: .35em; }
+.not-found p { margin-top: 1rem; }
 .result-count, .empty { margin-top: 1.15rem; }
 .flow-list { display: grid; gap: .3rem; margin-top: .65rem; }
 .flow-list a { border-color: var(--line); border-radius: .55rem; padding: .75rem 1rem; }

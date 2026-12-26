@@ -157,4 +157,5 @@ CI 過了不代表可以合併。每個 PR 要看：
   1. `nexflow-tools-v2.ref` 指到改版號的 commit。
   2. `v2/flows/` 每個流程的 `requirements.min_app_version` 改成 `2.0.0`（工具換了之後，驗證會要求這個值）。
   3. 拿掉「2.0 尚未發布」的說明：`CONTRIBUTING.md`、`README.md`、`README.zh-TW.md`、`submit-flow.yml`、`submission.py` 的回覆。
-  4. `CONTRIBUTING.md` 寫上從 App 投稿的步驟（#16）。
+  4. `publish.yml` 和 `validate.yml` 建 v2 網站的 `--unlisted` 移到 1.x 那一行，讓搜尋引擎改列 2.0 的網站。
+  5. `CONTRIBUTING.md` 寫上從 App 投稿的步驟（#16）。

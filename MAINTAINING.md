@@ -11,6 +11,10 @@
 
 要增加語言，在 `web/locales/` 與 `web/steps/` 各新增以 BCP 47 語言代碼命名的 JSON，提供與 `zh-TW.json` 相同的鍵。建置會檢查翻譯鍵，並自動產生語言選單與對應路徑。流程名稱、描述與安裝欄位各自讀取流程資料包。缺少所選語言時，依序採用英文、繁中及資料包內第一個可用語言，並標註實際內容的語言。
 
+### Google 搜尋
+
+向 Google Search Console 證明網站是我們的有兩處：`web/google62106b62c88a3532.html`（發布時複製到網站根目錄）和 `web/base.html` 的 `google-site-verification` 標記。Google 會定期重查，刪掉或改內容可能會失去驗證。要提交的 Sitemap 是 `sitemap.xml`。
+
 ### Android 網頁連結
 
 安裝 App 使用 Google Play 的 HTTPS 商店連結。流程詳情目前連到安裝與入門說明。App 內商店支援指定流程後，可加入 Android App Links，使用獨立的 HTTPS 路徑傳遞流程 slug，讓同一網址在瀏覽器回退至對應流程詳情。網域驗證檔 `/.well-known/assetlinks.json` 需由可管理網域根目錄的一方設定。App 端應經商店既有的簽章驗證、設定及確認流程完成安裝。

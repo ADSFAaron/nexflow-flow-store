@@ -70,6 +70,8 @@ jobs:
           now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           "$TOOLS" build-index --repo store --catalog "$CATALOG" --out site --authors authors.json --now "$now"
           python3 -I store/.github/scripts/render_portal.py --site site --web store/web
+          # Proves to Google Search Console that the site is ours; it checks again from time to time.
+          cp store/web/google62106b62c88a3532.html site/
           touch site/.nojekyll
           echo "generated-at=$now" >> "$GITHUB_OUTPUT"
 

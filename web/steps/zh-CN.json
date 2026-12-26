@@ -130,5 +130,22 @@
   "days=THU": "周四",
   "days=FRI": "周五",
   "days=SAT": "周六",
-  "days=SUN": "周日"
+  "days=SUN": "周日",
+  ".or": "或",
+  "UI_TAP@": "点击屏幕上的{target}",
+  "UI_LONG_PRESS": "长按屏幕上的{target}",
+  "UI_SET_TEXT": "在{target}输入{text}",
+  "UI_SET_CHECKED": "切换{target}",
+  "UI_SCROLL_TO": "滚动到出现{target}为止",
+  "UI_WAIT": "等待屏幕上的{conditions}",
+  "UI_ASSERT": "屏幕符合预期才继续：{conditions}",
+  "UI_WAIT_FOR_USER": "暂停，等你点继续",
+  "UI_GLOBAL_ACTION": "按系统按键：{action}",
+  "UI_SET_CHECKED.true": "打开屏幕上的{target}",
+  "UI_SET_CHECKED.false": "关闭屏幕上的{target}",
+  "UI_GLOBAL_ACTION.BACK": "返回上一页",
+  "UI_GLOBAL_ACTION.HOME": "回到主屏幕",
+  "UI_GLOBAL_ACTION.RECENTS": "打开最近使用的 App",
+  "UI_GLOBAL_ACTION.DISMISS_NOTIFICATION_SHADE": "收起通知面板",
+  "UI_GLOBAL_ACTION.IME_ENTER": "按键盘的 Enter"
 }

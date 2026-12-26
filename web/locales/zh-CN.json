@@ -156,5 +156,13 @@
   "feedback": "意见反馈",
   "privacy": "App 隐私政策",
   "terms": "App 服务条款",
-  "not_found": "找不到这个页面，可能已移除或网址有误。"
+  "not_found": "找不到这个页面，可能已移除或网址有误。",
+  "screen": "会操作屏幕",
+  "screen_apps": "会操作的 App：{apps}",
+  "screen_settings": "它会操作手机的“设置”，那里可以更改手机的任何功能。",
+  "screen_by_itself": "启用后会自己开始操作屏幕，不会先问你。",
+  "screen_tested": "作者测试时用的手机：{phone}。流程要找的是这个语言的文字。",
+  "UI_LONG_PRESS": "长按屏幕",
+  "UI_SET_TEXT": "输入文字",
+  "UI_SET_CHECKED": "切换屏幕上的开关"
 }

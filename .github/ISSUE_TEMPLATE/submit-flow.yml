@@ -57,7 +57,7 @@ body:
     id: flow
     attributes:
       label: Flow
-      description: In NexFlow, open the flow, choose Export, and paste the whole file here. A submission package from the app's "Submit to store" works too.
+      description: In NexFlow, open the flow, choose Export, and paste the whole file here. A submission package from the app's "Submit to store" works too. **A recorded flow, or any other that finds things on the screen, must be a submission package**, because its file holds text from your screen, and this issue is public.
       render: json
     validations:
       required: true

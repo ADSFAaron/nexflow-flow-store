@@ -130,5 +130,22 @@
   "days=THU": "週四",
   "days=FRI": "週五",
   "days=SAT": "週六",
-  "days=SUN": "週日"
+  "days=SUN": "週日",
+  ".or": "或",
+  "UI_TAP@": "點擊畫面上的{target}",
+  "UI_LONG_PRESS": "長按畫面上的{target}",
+  "UI_SET_TEXT": "在{target}輸入{text}",
+  "UI_SET_CHECKED": "切換{target}",
+  "UI_SCROLL_TO": "捲動到出現{target}為止",
+  "UI_WAIT": "等待畫面上的{conditions}",
+  "UI_ASSERT": "畫面符合預期才繼續：{conditions}",
+  "UI_WAIT_FOR_USER": "暫停，等你按繼續",
+  "UI_GLOBAL_ACTION": "按系統按鍵：{action}",
+  "UI_SET_CHECKED.true": "開啟畫面上的{target}",
+  "UI_SET_CHECKED.false": "關閉畫面上的{target}",
+  "UI_GLOBAL_ACTION.BACK": "返回上一頁",
+  "UI_GLOBAL_ACTION.HOME": "回到主畫面",
+  "UI_GLOBAL_ACTION.RECENTS": "開啟最近使用的 App",
+  "UI_GLOBAL_ACTION.DISMISS_NOTIFICATION_SHADE": "收起通知面板",
+  "UI_GLOBAL_ACTION.IME_ENTER": "按鍵盤的 Enter"
 }

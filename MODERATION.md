@@ -12,6 +12,15 @@ How reports are handled and when a flow is taken down. The store has one maintai
 - Copied work you have no right to share, including other automation apps' templates.
 - Spam, advertising, or hateful, sexual or violent content in titles and descriptions.
 
+## Reviewing a flow that works the screen
+
+The check knows which apps a flow acts in, not which page of them. Before approving, read the review summary and look for:
+
+- **Settings:** steps that lead to accessibility services, device admin apps, default apps, unknown sources, screen lock or developer options. Refuse these; nothing automatic can tell them from ordinary settings.
+- **Money and accounts:** banking, payment, password manager and authenticator apps. Refuse steps that pay, transfer, buy, or change sign-in details.
+- **Starts by itself:** whether the title and description say so. It takes over the phone at that moment.
+- **Text on screen:** every text listed is public. Refuse names, networks, devices and accounts that look like someone's own.
+
 ## Reports
 
 Report a flow with the [report form](https://github.com/ADSFAaron/nexflow-flow-store/issues/new?template=report-flow.yml). Reports land on the maintainer's triage board.

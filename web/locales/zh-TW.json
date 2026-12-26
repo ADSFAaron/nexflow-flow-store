@@ -156,5 +156,13 @@
   "feedback": "意見回饋",
   "privacy": "App 隱私權政策",
   "terms": "App 服務條款",
-  "not_found": "找不到這個頁面，可能已移除或網址有誤。"
+  "not_found": "找不到這個頁面，可能已移除或網址有誤。",
+  "screen": "會操作畫面",
+  "screen_apps": "會操作的 App：{apps}",
+  "screen_settings": "它會操作手機的「設定」，那裡可以改變手機的任何功能。",
+  "screen_by_itself": "啟用後會自己開始操作畫面，不會先問你。",
+  "screen_tested": "作者測試時用的手機：{phone}。流程要找的是這個語言的文字。",
+  "UI_LONG_PRESS": "長按螢幕",
+  "UI_SET_TEXT": "輸入文字",
+  "UI_SET_CHECKED": "切換畫面上的開關"
 }

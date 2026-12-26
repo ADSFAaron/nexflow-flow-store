@@ -181,6 +181,20 @@ def flow_details(entry, bundle, locale, copy, words, page, flows_dir):
     if hosts:
         names = "<br>".join(escape(host) for host in hosts)
         websites = f'<div><dt>{escape(copy["websites"])}</dt><dd>{names}</dd></div>'
+    screen = ""
+    if flow_steps.looks_at_screen(flow):
+        apps = flow_steps.screen_apps(flow)
+        notes = [copy["screen_apps"].format(apps=", ".join(apps))]
+        if any(app == flow_steps.SETTINGS_APP or app.startswith(flow_steps.SETTINGS_APP + ".") for app in apps):
+            notes.append(copy["screen_settings"])
+        if any(step["type"] != "MANUAL" for step in flow["triggers"]):
+            notes.append(copy["screen_by_itself"])
+        tested = meta.get("tested_on") or {}
+        phone = " · ".join(filter(None, (tested.get("language"), tested.get("android") and f"Android {tested['android']}",
+                                         tested.get("brand"))))
+        if phone:
+            notes.append(copy["screen_tested"].format(phone=flow_steps.clean(phone)))
+        screen = f'<div><dt>{escape(copy["screen"])}</dt><dd>{"<br>".join(map(escape, notes))}</dd></div>'
     min_version = max(entry["min_app_version"], STORE_SINCE, key=version_order)
     builds = " / ".join(FLAVOR_LABELS.get(flavor, flavor) for flavor in entry["flavors"])
     compatibility = copy["compatibility_text"].format(version=min_version, flavors=builds) if builds else copy["no_compatible"]
@@ -219,6 +233,7 @@ def flow_details(entry, bundle, locale, copy, words, page, flows_dir):
         "setup_values": setup or escape(copy["no_setup"]),
         "permission_values": "<br>".join(map(escape, permissions)) or escape(copy["no_permissions"]),
         "websites": websites,
+        "screen": screen,
         "plain_steps": plain_steps(flow, copy, describer),
         "changelog": changelog,
         "author": author,

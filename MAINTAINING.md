@@ -129,6 +129,10 @@ CI 過了不代表可以合併。每個 PR 要看：
 - **逾期要重發**：到 Actions → publish → **Run workflow**，選 `master`。**不要對舊的執行按 Re-run**：它會用當時的 commit 重建，可能讓之後才下架的流程又上架。
 - **一次只跑一個 publish**：前一個還在等核准時，新的不會開始。要趕著上線（例如下架惡意流程），先到舊的執行按 Reject。
 
+### 審核投稿
+
+`validate` 通過只代表符合規則，流程做的事是否合理仍要人看。打開 PR 的 `validate` 執行結果，**Summary** 頁的「What these flows do」會列出有改動的流程的所有觸發條件、步驟設定和變數。留意網址、傳送出去的內容，以及說明有沒有如實寫出來。
+
 ### 檢舉與下架
 
 照 [MODERATION.md](MODERATION.md)。下架＝一個 PR 同時把 slug 加進 `revoked.json`、刪掉 `flows/<slug>/` 與 `v2/flows/<slug>/`。

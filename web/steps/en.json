@@ -130,5 +130,22 @@
   "days=THU": "Thu",
   "days=FRI": "Fri",
   "days=SAT": "Sat",
-  "days=SUN": "Sun"
+  "days=SUN": "Sun",
+  ".or": " or ",
+  "UI_TAP@": "Tap {target} on the screen",
+  "UI_LONG_PRESS": "Press and hold {target} on the screen",
+  "UI_SET_TEXT": "Type {text} into {target}",
+  "UI_SET_CHECKED": "Switch {target} on or off",
+  "UI_SCROLL_TO": "Scroll until {target} shows",
+  "UI_WAIT": "Wait for {conditions} on the screen",
+  "UI_ASSERT": "Go on only if the screen shows as expected: {conditions}",
+  "UI_WAIT_FOR_USER": "Pause until you continue it",
+  "UI_GLOBAL_ACTION": "Press a system button: {action}",
+  "UI_SET_CHECKED.true": "Switch on {target}",
+  "UI_SET_CHECKED.false": "Switch off {target}",
+  "UI_GLOBAL_ACTION.BACK": "Go back",
+  "UI_GLOBAL_ACTION.HOME": "Go to the home screen",
+  "UI_GLOBAL_ACTION.RECENTS": "Open recent apps",
+  "UI_GLOBAL_ACTION.DISMISS_NOTIFICATION_SHADE": "Close the notification panel",
+  "UI_GLOBAL_ACTION.IME_ENTER": "Press Enter on the keyboard"
 }

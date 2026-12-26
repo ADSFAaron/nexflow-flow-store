@@ -156,5 +156,13 @@
   "feedback": "Feedback",
   "privacy": "App privacy policy",
   "terms": "App terms",
-  "not_found": "This page does not exist. It may have been removed, or the address may be wrong."
+  "not_found": "This page does not exist. It may have been removed, or the address may be wrong.",
+  "screen": "Controls the screen",
+  "screen_apps": "Acts in: {apps}",
+  "screen_settings": "It acts in the phone's settings, where anything on the phone can be changed.",
+  "screen_by_itself": "Once turned on, it starts on its own and takes over the screen without asking first.",
+  "screen_tested": "Tested by its author on: {phone}. It looks for text in that phone's language.",
+  "UI_LONG_PRESS": "Press and hold on the screen",
+  "UI_SET_TEXT": "Type text",
+  "UI_SET_CHECKED": "Switch something on the screen on or off"
 }

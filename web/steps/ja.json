@@ -130,5 +130,22 @@
   "days=THU": "木",
   "days=FRI": "金",
   "days=SAT": "土",
-  "days=SUN": "日"
+  "days=SUN": "日",
+  ".or": "または",
+  "UI_TAP@": "画面の{target}をタップ",
+  "UI_LONG_PRESS": "画面の{target}を長押し",
+  "UI_SET_TEXT": "{target}に{text}を入力",
+  "UI_SET_CHECKED": "{target}を切り替え",
+  "UI_SCROLL_TO": "{target}が表示されるまでスクロール",
+  "UI_WAIT": "画面の{conditions}を待つ",
+  "UI_ASSERT": "画面が想定どおりの場合だけ続行：{conditions}",
+  "UI_WAIT_FOR_USER": "一時停止し、続行の操作を待つ",
+  "UI_GLOBAL_ACTION": "システムボタンを押す：{action}",
+  "UI_SET_CHECKED.true": "画面の{target}をオンにする",
+  "UI_SET_CHECKED.false": "画面の{target}をオフにする",
+  "UI_GLOBAL_ACTION.BACK": "前の画面に戻る",
+  "UI_GLOBAL_ACTION.HOME": "ホーム画面に戻る",
+  "UI_GLOBAL_ACTION.RECENTS": "最近使ったアプリを開く",
+  "UI_GLOBAL_ACTION.DISMISS_NOTIFICATION_SHADE": "通知パネルを閉じる",
+  "UI_GLOBAL_ACTION.IME_ENTER": "キーボードの Enter を押す"
 }

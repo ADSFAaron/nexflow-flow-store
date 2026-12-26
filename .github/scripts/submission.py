@@ -110,6 +110,12 @@ def is_package(data):
     return isinstance(data.get("meta"), dict) and isinstance(data.get("flow"), dict)
 
 
+def works_the_screen(data):
+    """A flow with steps that look for something on the screen names the apps it may act in."""
+    execution = data.get("execution")
+    return isinstance(execution, dict) and bool(execution.get("allowed_packages"))
+
+
 def schema_of(data):
     """The flow's format, or None when it is not one the store takes."""
     version = (data["flow"] if is_package(data) else data).get("schema_version")
@@ -192,6 +198,12 @@ def prepare(args):
         return fail("The store does not take this flow's format (`schema_version`). "
                     "Update NexFlow, export the flow again, and paste the new file.")
     flows_dir, _ = STORES[version]
+    if not package and works_the_screen(data):
+        # Only its author can tell a button's name from a contact's, and the form has nowhere to say.
+        return fail("This flow finds things on the screen, so it holds text from your phone, which may include "
+                    "names or accounts. Submit it from NexFlow instead: open the flow's menu and choose "
+                    "**Submit to the store**, where you decide about each text. What you pasted here is already "
+                    "public; edit the issue and remove it.")
 
     copy_store(args.store, args.candidate, flows_dir)
 

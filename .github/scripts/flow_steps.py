@@ -23,7 +23,7 @@ import re
 
 # Settings whose value picks the sentence. All of them hold one of a few fixed values.
 VARIANT_KEYS = ("event", "state", "direction", "mode", "repeat", "action", "brightness_unit",
-                "duration_unit", "target")
+                "duration_unit", "target", "checked")
 # Settings that read as part of the sentence. Every other value is the author's own text, in quotes.
 UNQUOTED_KEYS = {"level", "volume_percent", "time", "start", "end", "count", "duration_value",
                  "threshold_lux", "radius_m", "method", "url", "tap_url", "path"}
@@ -54,11 +54,16 @@ ACTION_PERMISSIONS = {
     "SCREENSHOT": ("accessibility",),
     "SIMULATE_TAP": ("accessibility",),
     "SIMULATE_SWIPE": ("accessibility",),
-    "UI_TAP": ("accessibility",),
-    "UI_GESTURE": ("accessibility",),
+    **{ui: ("accessibility",) for ui in (
+        "UI_TAP", "UI_LONG_PRESS", "UI_SET_TEXT", "UI_SET_CHECKED", "UI_SCROLL_TO", "UI_WAIT",
+        "UI_ASSERT", "UI_WAIT_FOR_USER", "UI_GLOBAL_ACTION", "UI_GESTURE")},
     "BLUETOOTH_TOGGLE": ("bluetooth",),
     "AIRPLANE_TOGGLE": ("airplane",),
 }
+
+# A text the installer fills in: the whole of a text some step looks for or types.
+SCREEN_SETUP = re.compile(r"^\{\{setup\.([a-z0-9_]+)\}\}$")
+SETTINGS_APP = "com.android.settings"
 
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 AUTHORITY = re.compile(r"https?://([^/\\?#]*)", re.IGNORECASE)
@@ -109,12 +114,56 @@ def actions_in_order(flow):
     return sorted(flow["actions"], key=lambda action: action["order"])
 
 
+def places(step):
+    """The elements a step looks for: its own target and what it scrolls, then its conditions'."""
+    config = step["config"]
+    found = [config.get(key) for key in ("target", "container")]
+    policy = step.get("policy") or {}
+    for group in ("preconditions", "postconditions", "resume_preconditions"):
+        found += [condition.get("target") for condition in policy.get(group) or []]
+    return [place for place in found if isinstance(place, dict)]
+
+
+def looks_at_screen(flow):
+    return any(places(step) for step in flow["actions"])
+
+
+def screen_apps(flow):
+    """The apps the flow acts in. NexFlow refuses to touch any other while it runs."""
+    return [clean(name) for name in (flow.get("execution") or {}).get("allowed_packages") or []]
+
+
+def locator_texts(locator):
+    """The words one way of finding an element goes by, or its id when it has none."""
+    texts = [match["value"] for key in ("text", "content_description")
+             if isinstance(match := locator.get(key), dict) and as_text(match.get("value")).strip()]
+    for key in ("ancestor", "descendant"):
+        if isinstance(locator.get(key), dict):
+            texts += locator_texts(locator[key])
+    if not texts and locator.get("resource_id"):
+        texts.append(as_text(locator["resource_id"]))
+    return texts
+
+
 class Describer:
     """@param setup {(kind, step id, setting): label} for what the user fills in when installing."""
 
     def __init__(self, words, setup):
         self.words = words
         self.setup = setup
+
+    def screen_text(self, text):
+        asked = SCREEN_SETUP.match(text)
+        if asked:
+            label = self.setup.get(("screen_text", "", asked[1]), asked[1])
+            return fill(self.words[".setup"], lambda _: clean(label))
+        return fill(self.words[".quoted"], lambda _: clean(text))
+
+    def place(self, target):
+        """Every text an element may be found by: a fallback decides what is tapped as much as the first."""
+        locators = [target.get("primary") or {}, *(target.get("alternatives") or [])]
+        texts = [self.screen_text(text) for locator in locators for text in locator_texts(locator)]
+        return self.words[".or"].join(dict.fromkeys(texts)) or self.words[".blank"]
 
     def when_blank(self, step_type, key):
         """What a setting left blank means, or None when nothing says."""
@@ -123,6 +172,13 @@ class Describer:
     def value(self, kind, step, key):
         words = self.words
         raw = step["config"].get(key)
+        if key in ("target", "container") and isinstance(raw, dict):
+            return self.place(raw)
+        if key == "text" and SCREEN_SETUP.match(as_text(raw)):
+            return self.screen_text(as_text(raw))
+        # What a wait or a check is for is in its conditions, not its settings.
+        if key == "conditions":
+            return self.words[".list"].join(dict.fromkeys(map(self.place, places(step)))) or self.words[".blank"]
         # Only for a blank setting: two steps can share an id, and a label must not cover a value.
         if self.is_setup(kind, step, key):
             return fill(words[".setup"], lambda _: clean(self.setup[kind, step["id"], key]))
@@ -156,6 +212,8 @@ class Describer:
     def sentence(self, kind, step):
         step_type = step["type"].upper()
         variants = (as_text(step["config"].get(key)) for key in VARIANT_KEYS)
+        if isinstance(step["config"].get("target"), dict) and f"{step_type}@" in self.words:
+            step_type += "@"
         template = next((self.words[f"{step_type}.{v}"] for v in variants if f"{step_type}.{v}" in self.words), None)
         template = template or self.words.get(step_type)
         templates = [template, *self.extras(kind, step)] if template else []

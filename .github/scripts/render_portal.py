@@ -57,7 +57,9 @@ def flow_path(flow):
 def localized(values, locale):
     for candidate in (locale, "en", DEFAULT_LOCALE, *values):
         if candidate in values:
-            return candidate, values[candidate]
+            value = values[candidate]
+            # A flow may go without a description, and the index then leaves the key out.
+            return candidate, {"description": "", **value} if isinstance(value, dict) else value
     raise ValueError("Missing localized flow content")
 
 

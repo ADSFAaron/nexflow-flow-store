@@ -13,7 +13,7 @@
 
 ### Google 搜尋
 
-`web/google62106b62c88a3532.html` 用來向 Google Search Console 證明網站是我們的，發布時會複製到網站根目錄。Google 會定期重查，刪掉或改內容就會失去驗證。要提交的 Sitemap 是 `sitemap.xml`。
+向 Google Search Console 證明網站是我們的有兩處：`web/google62106b62c88a3532.html`（發布時複製到網站根目錄）和 `web/base.html` 的 `google-site-verification` 標記。Google 會定期重查，刪掉或改內容可能會失去驗證。要提交的 Sitemap 是 `sitemap.xml`。
 
 ### Android 網頁連結
 

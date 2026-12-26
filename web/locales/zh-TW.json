@@ -152,5 +152,9 @@
   "perm_dnd": "「零打擾」存取權",
   "perm_write_settings": "修改系統設定",
   "perm_airplane": "飛航模式（需用電腦透過 ADB 授權）",
-  "variables": "變數的初始值"
+  "variables": "變數的初始值",
+  "feedback": "意見回饋",
+  "privacy": "App 隱私權政策",
+  "terms": "App 服務條款",
+  "not_found": "找不到這個頁面，可能已移除或網址有誤。"
 }

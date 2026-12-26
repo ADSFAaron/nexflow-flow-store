@@ -152,5 +152,9 @@
   "perm_dnd": "Do Not Disturb access",
   "perm_write_settings": "Modify system settings",
   "perm_airplane": "Airplane mode (granted from a computer with ADB)",
-  "variables": "Variables start as"
+  "variables": "Variables start as",
+  "feedback": "Feedback",
+  "privacy": "App privacy policy",
+  "terms": "App terms",
+  "not_found": "This page does not exist. It may have been removed, or the address may be wrong."
 }

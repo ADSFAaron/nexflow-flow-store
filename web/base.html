@@ -7,8 +7,16 @@
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="$description">
   <title>$title</title>
-  $alternates
-  <link rel="icon" href="${assets}/nexflow-icon.webp" type="image/webp">
+  <meta name="theme-color" content="#f7f6f3">
+  $discovery
+  <meta property="og:site_name" content="NexFlow">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="$title">
+  <meta property="og:description" content="$description">
+  <meta property="og:image" content="$share_image">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="${assets}/app-icon-180.png" type="image/png" sizes="180x180">
+  <link rel="apple-touch-icon" href="${assets}/app-icon-180.png">
   <link rel="stylesheet" href="${assets}/portal.css">
   $script
 </head>
@@ -32,6 +40,9 @@
     <nav aria-label="$project_links">
       <a href="https://github.com/ADSFAaron/NexFlow">$source</a>
       <a href="https://github.com/ADSFAaron/nexflow-flow-store/blob/master/CONTRIBUTING.md">$contribute</a>
+      <a href="https://github.com/ADSFAaron/nexflow-flow-store/issues">$feedback</a>
+      <a href="$privacy_url">$privacy</a>
+      <a href="$terms_url">$terms</a>
     </nav>
   </footer>
 </body>

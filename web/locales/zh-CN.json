@@ -152,5 +152,9 @@
   "perm_dnd": "“勿扰模式”访问权限",
   "perm_write_settings": "修改系统设置",
   "perm_airplane": "飞行模式（需用电脑通过 ADB 授权）",
-  "variables": "变量的初始值"
+  "variables": "变量的初始值",
+  "feedback": "意见反馈",
+  "privacy": "App 隐私政策",
+  "terms": "App 服务条款",
+  "not_found": "找不到这个页面，可能已移除或网址有误。"
 }

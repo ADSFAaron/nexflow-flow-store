@@ -8,7 +8,7 @@ import sys
 from html import escape
 from pathlib import Path
 from string import Template
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urljoin, urlsplit
 
 # `python3 -I` leaves the script's own folder off the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -18,7 +18,9 @@ import flow_steps  # noqa: E402
 DEFAULT_LOCALE = "zh-TW"
 PLAY_URL = "https://play.google.com/store/apps/details?id=com.adsf.nexflow"
 APK_URL = "https://github.com/ADSFAaron/NexFlow/releases/latest"
+APP_REPO = "https://github.com/ADSFAaron/NexFlow"
 STORE_REPO = "https://github.com/ADSFAaron/nexflow-flow-store"
+SITE_URL = "https://adsfaaron.github.io/nexflow-flow-store/"
 # The first NexFlow with the store in it. A flow may run on older ones, but cannot be installed there.
 STORE_SINCE = "1.9.0"
 CATEGORIES = {
@@ -64,7 +66,7 @@ def category_for(flow):
     return next((category for category, group in CATEGORIES.items() if group & tags), "other")
 
 
-def flow_item(flow, locale, copy, page):
+def flow_item(flow, locale, copy, page, heading):
     lang, text = localized(flow["languages"], locale)
     href = relative_to(page, path_for(locale, flow_path(flow)))
     category = category_for(flow)
@@ -76,7 +78,7 @@ def flow_item(flow, locale, copy, page):
     return f"""<li data-category="{category}" data-search="{search}">
   <a href="{escape(href)}" data-flow-slug="{escape(flow["slug"])}">
     <span class="flow-tag">{escape(copy[category])}</span>
-    <h3 lang="{escape(lang)}">{escape(text["title"])}</h3>
+    <{heading} lang="{escape(lang)}">{escape(text["title"])}</{heading}>
     <p class="flow-desc" lang="{escape(lang)}">{escape(description + separator)}</p>
   </a>
 </li>"""
@@ -85,7 +87,9 @@ def flow_item(flow, locale, copy, page):
 def flow_list(flows, locale, copy, page, layout):
     if not flows:
         return f'<p class="empty">{escape(copy["empty"])}</p>'
-    items = "\n".join(flow_item(flow, locale, copy, page) for flow in flows)
+    # The catalog lists flows right under the page's title; elsewhere they have a section title above.
+    heading = "h2" if layout == "flow-list" else "h3"
+    items = "\n".join(flow_item(flow, locale, copy, page, heading) for flow in flows)
     return f'<ul class="{layout}">\n{items}\n</ul>'
 
 
@@ -223,25 +227,44 @@ def flow_details(entry, bundle, locale, copy, words, page, flows_dir):
     }
 
 
-def render_page(site, templates, translations, locale, name, kind, title, description, extras):
+def discovery_tags(site_url, page, locales, name, listed):
+    """What search engines and link previews need to know: the page's address, and its other languages'."""
+    if not listed:
+        return '<meta name="robots" content="noindex">'
+    def address(target):
+        return escape(urljoin(site_url, target.removesuffix("index.html")))
+    links = [(f'hreflang="{escape(code)}"', path_for(code, name)) for code in locales]
+    links.append(('hreflang="x-default"', path_for(DEFAULT_LOCALE, name)))
+    return "\n  ".join((
+        f'<link rel="canonical" href="{address(page)}">',
+        f'<meta property="og:url" content="{address(page)}">',
+        *(f'<link rel="alternate" {code} href="{address(target)}">' for code, target in links),
+    ))
+
+
+def render_page(site, templates, translations, locale, name, kind, title, description, extras, site_url, listed):
     copy = translations[locale]
     page = path_for(locale, name)
-    home = relative_to(page, path_for(locale, "index.html"))
-    assets = relative_to(page, "assets")
+
+    def link(target):
+        # The 404 page is served at whatever address was missing, so nothing on it can be relative.
+        return urlsplit(site_url).path + target if kind == "404" else relative_to(page, target)
+
+    home = link(path_for(locale, "index.html"))
+    assets = link("assets")
     scripts = [PAGE_SCRIPTS[kind]] if kind in PAGE_SCRIPTS else []
     if kind in ("catalog", "detail"):
         scripts.append("flow-transition.js")
     language_links = []
-    alternates = []
     for code, strings in translations.items():
-        href = escape(relative_to(page, path_for(code, name)))
+        href = escape(link(path_for(code, "index.html" if kind == "404" else name)))
         language_code = escape(code)
         label = escape(strings["language"])
         current = ' aria-current="page"' if code == locale else ""
         language_links.append(
             f'<li><a href="{href}" lang="{language_code}" hreflang="{language_code}"{current}>{label}</a></li>'
         )
-        alternates.append(f'<link rel="alternate" hreflang="{language_code}" href="{href}">')
+    policy_language = "" if locale.startswith("zh") else ".en"
     values = {
         **{key: escape(value) for key, value in copy.items()},
         "locale": escape(locale),
@@ -249,17 +272,20 @@ def render_page(site, templates, translations, locale, name, kind, title, descri
         "description": escape(description),
         "screenshot_suffix": "" if locale.startswith("zh") else "-en",
         "home": escape(home),
-        "catalog": escape(relative_to(page, path_for(locale, "catalog.html"))),
+        "catalog": escape(link(path_for(locale, "catalog.html"))),
         "catalog_current": 'aria-current="page"' if kind == "catalog" else "",
-        "features_url": escape(relative_to(page, path_for(locale, "features.html"))),
+        "features_url": escape(link(path_for(locale, "features.html"))),
         "features_current": 'aria-current="page"' if kind == "features" else "",
-        "start": escape(relative_to(page, path_for(locale, "guide.html"))),
+        "start": escape(link(path_for(locale, "guide.html"))),
         "guide_current": 'aria-current="page"' if kind == "guide" else "",
         "assets": escape(assets),
         "play_url": PLAY_URL,
         "apk_url": APK_URL,
+        "privacy_url": f"{APP_REPO}/blob/master/PRIVACY{policy_language}.md",
+        "terms_url": f"{APP_REPO}/blob/master/TERMS{policy_language}.md",
+        "share_image": escape(urljoin(site_url, "assets/app-icon.jpg")),
         "language_links": "\n".join(language_links),
-        "alternates": "\n".join(alternates),
+        "discovery": discovery_tags(site_url, page, translations, name, listed and kind != "404"),
         "script": "\n".join(f'<script src="{escape(assets)}/{script}" defer></script>' for script in scripts),
         **extras,
     }
@@ -280,10 +306,11 @@ def read_translations(folder):
     return translations
 
 
-def render(site, web, flows_dir="flows"):
+def render(site, web, flows_dir="flows", site_url=SITE_URL, listed=True):
+    """@param listed whether search engines should list the site."""
     templates = {
         kind: Template((web / f"{kind}.html").read_text(encoding="utf-8"))
-        for kind in ("base", "portal", "catalog", "detail", "guide", "features")
+        for kind in ("base", "portal", "catalog", "detail", "guide", "features", "404")
     }
     translations = read_translations(web / "locales")
     step_words = read_translations(web / "steps")
@@ -296,20 +323,26 @@ def render(site, web, flows_dir="flows"):
     bundles = {flow["slug"]: read_json(site / flow["bundle"]) for flow in flows}
     categories = {category_for(flow) for flow in flows}
 
+    pages = []
+
+    def write(locale, name, *rest):
+        render_page(site, templates, translations, locale, name, *rest, site_url, listed)
+        pages.append(path_for(locale, name))
+
     shutil.copytree(web / "assets", site / "assets", dirs_exist_ok=True)
     for locale, copy in translations.items():
         home = path_for(locale, "index.html")
         highlights = [by_slug[slug] for slug in featured[:3]] or flows[:3]
-        render_page(site, templates, translations, locale, "index.html", "portal",
-                    f"NexFlow — {copy['platform']}", copy["intro"], {
-                        "listing": flow_list(highlights, locale, copy, home, "cards"),
-                    })
+        write(locale, "index.html", "portal",
+              f"NexFlow — {copy['platform']}", copy["intro"], {
+                  "listing": flow_list(highlights, locale, copy, home, "cards"),
+              })
 
-        render_page(site, templates, translations, locale, "guide.html", "guide",
-                    f"{copy['getting_started']} — NexFlow", copy["guide_intro"], {})
+        write(locale, "guide.html", "guide",
+              f"{copy['getting_started']} — NexFlow", copy["guide_intro"], {})
 
-        render_page(site, templates, translations, locale, "features.html", "features",
-                    f"{copy['features_nav']} — NexFlow", copy["features_intro"], {})
+        write(locale, "features.html", "features",
+              f"{copy['features_nav']} — NexFlow", copy["features_intro"], {})
 
         catalog = path_for(locale, "catalog.html")
         filters = []
@@ -321,20 +354,35 @@ def render(site, web, flows_dir="flows"):
                 f'<button type="button" data-filter="{category}" aria-pressed="{pressed}">{escape(copy[category])}</button>'
             )
         count_key = "results_one" if len(flows) == 1 else "results_count"
-        render_page(site, templates, translations, locale, "catalog.html", "catalog",
-                    f"{copy['store']} — NexFlow", copy["catalog_intro"], {
-                        "filters": "\n".join(filters),
-                        "initial_count": escape(copy[count_key].format(count=len(flows))),
-                        "listing": flow_list(flows, locale, copy, catalog, "flow-list"),
-                    })
+        write(locale, "catalog.html", "catalog",
+              f"{copy['store']} — NexFlow", copy["catalog_intro"], {
+                  "filters": "\n".join(filters),
+                  "initial_count": escape(copy[count_key].format(count=len(flows))),
+                  "listing": flow_list(flows, locale, copy, catalog, "flow-list"),
+              })
 
         for flow in flows:
             _, text = localized(flow["languages"], locale)
             name = flow_path(flow)
             details = flow_details(flow, bundles[flow["slug"]], locale, copy, step_words[locale],
                                    path_for(locale, name), flows_dir)
-            render_page(site, templates, translations, locale, name, "detail",
-                        f"{text['title']} — NexFlow", text["description"], details)
+            write(locale, name, "detail",
+                  f"{text['title']} — NexFlow", text["description"], details)
+
+    if listed:
+        addresses = "\n".join(f"<url><loc>{escape(urljoin(site_url, page.removesuffix('index.html')))}</loc></url>"
+                              for page in pages)
+        (site / "sitemap.xml").write_text(
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{addresses}\n</urlset>\n', encoding="utf-8")
+
+    # One page for every language: nothing says which one the visitor of a missing address reads.
+    messages = "\n  ".join(
+        f'<p lang="{escape(code)}">{escape(copy["not_found"])} '
+        f'<a href="{escape(urlsplit(site_url).path + path_for(code, "catalog.html"))}">{escape(copy["browse"])}</a></p>'
+        for code, copy in translations.items())
+    copy = translations[DEFAULT_LOCALE]
+    write(DEFAULT_LOCALE, "404.html", "404", "404 — NexFlow", copy["not_found"], {"messages": messages})
 
 
 if __name__ == "__main__":
@@ -342,5 +390,7 @@ if __name__ == "__main__":
     parser.add_argument("--site", type=Path, required=True, help="Generated flow-store-tools output")
     parser.add_argument("--web", type=Path, required=True, help="Directory containing templates, locales, and assets")
     parser.add_argument("--flows-dir", default="flows", help="Where the flows live in the repository, for source links")
+    parser.add_argument("--url", default=SITE_URL, help="Where the site is served, ending in a slash")
+    parser.add_argument("--unlisted", action="store_true", help="Ask search engines not to list these pages")
     args = parser.parse_args()
-    render(args.site, args.web, args.flows_dir)
+    render(args.site, args.web, args.flows_dir, args.url, not args.unlisted)
